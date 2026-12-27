@@ -23,5 +23,5 @@
 - **大图不得参与全屏覆盖层的布局**：`Image(nsImage:).resizable().scaledToFill()` 有固有尺寸，放进无固定尺寸的 `ZStack` 会把 ZStack 理想高度撑大；`.clipped()` 只裁显示、不约束布局；`ignoresSafeArea()` 会放大这个问题。表现：真实封面时沉浸页顶/底控件被挤出窗口。
   - 写法：全屏覆盖层用 `GeometryReader { geo in ZStack { ... }.frame(width: geo.size.width, height: geo.size.height).clipped() }`；背景图按传入 `size` 显式 `.frame(width:height:)`（模糊图外扩一圈防边缘露底），不依赖 `maxWidth/maxHeight: .infinity` + `ignoresSafeArea`。
 - **窗口级快捷键（Esc 等）不能只靠 `.onExitCommand`**：它依赖焦点/命令路由，覆盖层通常拿不到焦点，按了没反应。
-  - 写法：`onAppear` 时 `NSEvent.addLocalMonitorForEvents(matching: .keyDown)` 监听 `keyCode == 53` 调关闭并 `return nil` 吞掉事件，`onDisappear` 里 `removeMonitor`；`.onExitCommand` 可保留作双保险。或把 `.keyboardShortcut(.cancelAction)` 放在真实的「返回」按钮上。
+  - 写法：`onAppear` 时 `NSEvent.addLocalMonitorForEvents(matching: .keyDown)` 监听 `keyCode == 53` 调关闭并 `return nil` 吞掉事件，`onDisappear` 里 `removeMonitor`。统一封装在 `player/Sources/MusicPlayer/Support/EscapeKeyHandler.swift` 的 `.onEscapeKey { ... }`，沉浸页与问题面板共用（2026-12-28 实测问题面板原来用 `.onExitCommand` 同样按 Esc 无效，已一并换成它）。
 - **交付 UI 前的自查矩阵**：每个交互覆盖层按「状态 × 操作」列全（如 封面来源 {目录 jpg, 内嵌, 占位} × {展开, 返回按钮, Esc, 切歌, 拖动进度, 收起}），并用窗口坐标确认按钮确实落在窗口框内（harness 的辅助功能坐标检查）。单测只能覆盖 PlayerCore 纯逻辑，覆盖不到布局与焦点/键盘路由。

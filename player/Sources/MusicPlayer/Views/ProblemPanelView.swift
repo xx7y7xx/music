@@ -20,7 +20,7 @@ struct ProblemPanelView: View {
                 .frame(maxWidth: 700, maxHeight: 620)
                 .padding(24)
         }
-        .onExitCommand { state.showProblemPanel = false }
+        .onEscapeKey { state.showProblemPanel = false }
     }
 
     private var panel: some View {

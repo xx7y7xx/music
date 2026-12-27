@@ -11,7 +11,8 @@ struct ImmersivePlayerView: View {
 
     @State private var backdropImage: NSImage?
     @State private var dominantColor: NSColor?
-    @State private var escapeMonitor: Any?
+    @State private var contentAppeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var track: Track? { player.currentTrack }
 
@@ -29,6 +30,9 @@ struct ImmersivePlayerView: View {
                 if let track {
                     content(track)
                         .frame(width: geo.size.width, height: geo.size.height)
+                        // 切入沉浸页：内容 0.96 → 1 轻微放大并渐入（减弱动态效果时直接到位，不缩放）。
+                        .scaleEffect(contentAppeared || reduceMotion ? 1 : 0.96)
+                        .opacity(contentAppeared || reduceMotion ? 1 : 0)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -55,29 +59,10 @@ struct ImmersivePlayerView: View {
                 dominantColor = result.1
             }
         }
-        .onExitCommand { onClose() }
-        .onAppear { installEscapeMonitor() }
-        .onDisappear { removeEscapeMonitor() }
-    }
-
-    // MARK: - 返回键（Esc）
-
-    /// `.onExitCommand` 需要视图拿到焦点才触发；这里用 App 级键盘监听兜底，沉浸页打开期间按 Esc 必然返回。
-    private func installEscapeMonitor() {
-        guard escapeMonitor == nil else { return }
-        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.keyCode == 53 { // Esc
-                onClose()
-                return nil
-            }
-            return event
-        }
-    }
-
-    private func removeEscapeMonitor() {
-        if let monitor = escapeMonitor {
-            NSEvent.removeMonitor(monitor)
-            escapeMonitor = nil
+        .onEscapeKey { onClose() }
+        .onAppear {
+            guard !contentAppeared else { return }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.32)) { contentAppeared = true }
         }
     }
 
@@ -299,7 +284,7 @@ struct ImmersivePlayerView: View {
                         .font(.system(size: 19))
                         .frame(width: 44, height: 44)
                         .background(Color.white.opacity(0.16), in: Circle())
-                        .symbolEffect(.bounce, value: player.isPlaying)
+                        .symbolEffect(.bounce, value: player.isPlaying && !reduceMotion)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.white)

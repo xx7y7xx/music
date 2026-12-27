@@ -9,6 +9,7 @@ struct PlayerBarView: View {
     let coverNamespace: Namespace.ID
     let isImmersive: Bool
     let onOpenImmersive: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 14) {
@@ -38,7 +39,7 @@ struct PlayerBarView: View {
                             .font(.system(size: 18))
                             .frame(width: 34, height: 34)
                             .background(Color.primary.opacity(0.08), in: Circle())
-                            .symbolEffect(.bounce, value: player.isPlaying)
+                            .symbolEffect(.bounce, value: player.isPlaying && !reduceMotion)
                     }
                     .buttonStyle(.plain)
                     .disabled(player.currentTrack == nil)
