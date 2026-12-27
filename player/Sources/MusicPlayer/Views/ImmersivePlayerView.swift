@@ -121,7 +121,11 @@ struct ImmersivePlayerView: View {
             topBar
             HStack(alignment: .center, spacing: 56) {
                 leftColumn(track)
-                rightColumn
+                LyricsPanelView(
+                    track: track,
+                    rootURL: state.index.map { URL(fileURLWithPath: $0.rootPath, isDirectory: true) },
+                    player: player
+                )
             }
             .padding(.horizontal, 64)
             .padding(.top, 6)
@@ -220,26 +224,6 @@ struct ImmersivePlayerView: View {
         let folder = track.relativePath.split(separator: "/").dropLast().joined(separator: " / ")
         if !folder.isEmpty { parts.append(folder) }
         return parts.joined(separator: " · ")
-    }
-
-    /// 歌词区（M5 接入逐行高亮与滚动；先占好右侧版位）。
-    private var rightColumn: some View {
-        VStack {
-            Spacer()
-            VStack(spacing: 10) {
-                Image(systemName: "text.quote")
-                    .font(.system(size: 24))
-                    .foregroundStyle(Color.white.opacity(0.22))
-                Text("歌词")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.55))
-                Text("歌词与逐行高亮将在下一步接入")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Color.white.opacity(0.4))
-            }
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var bottomControls: some View {

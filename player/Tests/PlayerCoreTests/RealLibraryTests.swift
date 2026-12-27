@@ -93,4 +93,42 @@ struct RealLibraryTests {
             #expect(color != nil)
         }
     }
+
+    /// 实盘歌词抽检：《范特西》GBK 歌词与 Cooper PlayList 的 UTF-8 歌词都能解成中文并解析出时间轴。
+    @Test func loadsRealLyrics() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let root = URL(fileURLWithPath: path)
+        let index = try LibraryScanner(rootURL: root).scan()
+
+        let jayPath = "周杰伦/2001.09.14发行-范特西/周杰伦-简单爱.flac"
+        guard let jay = index.tracks.first(where: { $0.relativePath == jayPath }) else {
+            Issue.record("未找到 \(jayPath)")
+            return
+        }
+        #expect(jay.hasLRC)
+        let jayDoc = LyricsLoader.load(for: jay, rootURL: root)
+        guard case .timed(let jayLines) = jayDoc else {
+            Issue.record("简单爱歌词应解析为时间轴，实际：\(jayDoc)")
+            return
+        }
+        #expect(jayLines.count > 10)
+        let jayText = jayLines.map(\.text).joined(separator: "\n")
+        #expect(!jayText.contains("\u{FFFD}"))
+        #expect(jayText.contains("简单"))
+        print("[real-library] lyrics jay lines=\(jayLines.count) first=\(jayLines.first?.text ?? "")")
+
+        let cooperPath = "Cooper PlayList/Owl City - Fireflies.mp3"
+        guard let cooper = index.tracks.first(where: { $0.relativePath == cooperPath }) else {
+            Issue.record("未找到 \(cooperPath)")
+            return
+        }
+        #expect(cooper.hasLRC)
+        let doc = LyricsLoader.load(for: cooper, rootURL: root)
+        guard case .timed(let lines) = doc, !lines.isEmpty else {
+            Issue.record("Fireflies 歌词应解析为非空时间轴，实际：\(doc)")
+            return
+        }
+        #expect(!lines.map(\.text).joined().contains("\u{FFFD}"))
+        print("[real-library] lyrics cooper lines=\(lines.count) first=\(lines.first?.text ?? "")")
+    }
 }

@@ -245,7 +245,8 @@ final class PlaybackController: ObservableObject {
 
     private func startTimer() {
         stopTimer()
-        let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+        // 0.1 秒节拍：进度条刷新足够细腻，歌词高亮（M5）也按这个节拍找当前行。
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             self?.tick()
         }
         RunLoop.main.add(t, forMode: .common)
