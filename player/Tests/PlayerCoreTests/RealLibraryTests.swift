@@ -1,0 +1,72 @@
+import Testing
+import Foundation
+@testable import PlayerCore
+
+/// 可选的实盘集成检查：只有设置环境变量 `MUSIC_TEST_LIBRARY=/Volumes/NO\ NAME` 才会真正扫描；
+/// 默认直接返回，不影响常规 `npm run app:test`。只读，不写曲库。
+@Suite("真实曲库抽检（需设置 MUSIC_TEST_LIBRARY）")
+struct RealLibraryTests {
+
+    @Test func scanRealLibraryIfRequested() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let scanner = LibraryScanner(rootURL: URL(fileURLWithPath: path))
+        let index = try scanner.scan()
+        let stats = index.stats
+        let flac = index.tracks.filter { $0.format == .flac }.count
+        let mp3 = index.tracks.filter { $0.format == .mp3 }.count
+        let missingLyrics = index.tracks.filter { !$0.hasLRC }.count
+        let parseIssues = index.parseIssueTracks
+        print("[real-library] total=\(stats.totalAudioFiles) flac=\(flac) mp3=\(mp3) elapsed=\(String(format: "%.2f", stats.elapsedSeconds))s problems=\(index.problemTracks.count) parseIssues=\(parseIssues.count) missingLyrics=\(missingLyrics)")
+        for t in parseIssues.prefix(10) {
+            print("[real-library] issue: \(t.relativePath) → \(t.parseIssue ?? "")")
+        }
+
+        #expect(stats.totalAudioFiles > 0)
+        #expect(index.tracks.allSatisfy { !$0.fileName.hasPrefix("._") })
+        #expect(index.tracks.allSatisfy { !$0.relativePath.contains(".Trashes") })
+
+        let snapshot = IndexSnapshot(
+            schemaVersion: IndexCacheStore.schemaVersion,
+            rootPath: index.rootPath,
+            generatedAt: index.generatedAt,
+            tracks: index.tracks
+        )
+        let second = try scanner.scan(previous: snapshot)
+        print("[real-library] second pass: cacheHits=\(second.stats.cacheHits) headerReads=\(second.stats.headerReads) elapsed=\(String(format: "%.2f", second.stats.elapsedSeconds))s")
+        #expect(second.stats.cacheHits == index.tracks.count)
+        #expect(second.stats.headerReads == 0)
+    }
+
+    /// 只打开不播放（volume=0、不调 play()），验证 AVAudioPlayer 能打开真实样本：
+    /// 普通 FLAC、带 ID3 前缀的 FLAC、MP3。
+    @Test func avFoundationOpensRealSamples() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let root = URL(fileURLWithPath: path)
+        let index = try LibraryScanner(rootURL: root).scan()
+        var relPaths: [String] = []
+        if let plain = index.tracks.first(where: { $0.relativePath == "新建文件夹/9-One More Light.flac" }) {
+            relPaths.append(plain.relativePath)
+        }
+        if let prefixed = index.tracks.first(where: { $0.relativePath.hasSuffix("LINKIN PARK - From the Inside.flac") }) {
+            relPaths.append(prefixed.relativePath)
+        }
+        if let mp3 = index.tracks.first(where: { $0.format == .mp3 }) {
+            relPaths.append(mp3.relativePath)
+        }
+        #expect(relPaths.count == 3)
+
+        let engine = PlayerEngine()
+        engine.volume = 0
+        defer { engine.stop() }
+        for rel in relPaths {
+            let url = root.appendingPathComponent(rel)
+            do {
+                try engine.load(url: url)
+                print("[real-library] engine loaded \(rel) duration=\(String(format: "%.2f", engine.duration))")
+                #expect(engine.duration > 0)
+            } catch {
+                Issue.record("AVAudioPlayer 打不开 \(rel): \(error.localizedDescription)")
+            }
+        }
+    }
+}

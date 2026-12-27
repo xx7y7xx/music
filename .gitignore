@@ -1,6 +1,7 @@
 # 依赖与构建产物
 node_modules/
 dist/
+.build/
 
 # 本地生成的分析/报告输出（可能含本机路径）
 out/

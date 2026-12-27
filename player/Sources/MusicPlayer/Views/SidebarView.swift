@@ -1,0 +1,188 @@
+import SwiftUI
+import PlayerCore
+
+/// 侧栏：曲库信息 + 目录树 + 底部常驻「问题 N ›」胶囊（点开问题面板）。
+struct SidebarView: View {
+    @ObservedObject var state: AppState
+    @State private var expanded: Set<String> = []
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: 1) {
+                    if let index = state.index {
+                        ForEach(index.root.children, id: \.relativePath) { child in
+                            SidebarNodeView(
+                                state: state,
+                                node: child,
+                                path: [child.name],
+                                depth: 0,
+                                expanded: $expanded
+                            )
+                        }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider()
+            footer
+        }
+        .background(Color(nsColor: .underPageBackgroundColor))
+        .onAppear { expandAncestors(of: state.currentPath) }
+        .onChange(of: state.currentPath) { _, newPath in
+            expandAncestors(of: newPath)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 9) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.08))
+                Image(systemName: "externaldrive")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(state.index?.rootName ?? "曲库")
+                    .font(.system(size: 13, weight: .bold))
+                    .lineLimit(1)
+                Text(state.index?.rootPath ?? "")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+            Menu {
+                Button("重新扫描") { state.rescan() }
+                Divider()
+                Button("选择其他文件夹…") { state.chooseLibrary() }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color.secondary)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("曲库操作：重新扫描 / 选择其他文件夹")
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var footer: some View {
+        let count = state.problemSummary?.problemTrackCount ?? 0
+        return Button {
+            state.showProblemPanel.toggle()
+        } label: {
+            HStack(spacing: 7) {
+                Circle().fill(Color.orange).frame(width: 8, height: 8)
+                Text("问题").font(.system(size: 12))
+                Text("\(count)")
+                    .font(.system(size: 12, weight: .bold).monospacedDigit())
+                    .foregroundStyle(Color.orange)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.orange.opacity(0.30)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("点击打开问题面板：缺歌词、缺封面、标签字段缺失、读取失败，全部合并计数（按曲目去重）")
+        .padding(10)
+    }
+
+    private func expandAncestors(of path: [String]) {
+        guard !path.isEmpty else { return }
+        for length in 1...path.count {
+            expanded.insert(path.prefix(length).joined(separator: "/"))
+        }
+    }
+}
+
+/// 目录树节点（递归）：展开/折叠 + 点击导航。
+private struct SidebarNodeView: View {
+    @ObservedObject var state: AppState
+    let node: FolderNode
+    let path: [String]
+    let depth: Int
+    @Binding var expanded: Set<String>
+
+    private var key: String { path.joined(separator: "/") }
+    private var hasChildren: Bool { !node.children.isEmpty }
+    private var isExpanded: Bool { expanded.contains(key) }
+    private var isActive: Bool {
+        let browsing = state.problemCategory == nil
+            && state.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return browsing && state.currentPath == path
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 2) {
+                if hasChildren {
+                    Button {
+                        if isExpanded { expanded.remove(key) } else { expanded.insert(key) }
+                    } label: {
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 14, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Color.clear.frame(width: 14, height: 22)
+                }
+
+                Button {
+                    state.navigate(to: path)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: hasChildren ? "folder.fill" : "music.note")
+                            .font(.system(size: 11))
+                            .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                            .frame(width: 14)
+                        Text(node.name)
+                            .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("\(node.totalTrackCount)")
+                            .font(.system(size: 10).monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                    }
+                    .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 5)
+                    .background(isActive ? Color.accentColor.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.leading, CGFloat(depth) * 12)
+
+            if hasChildren && isExpanded {
+                ForEach(node.children, id: \.relativePath) { child in
+                    SidebarNodeView(
+                        state: state,
+                        node: child,
+                        path: path + [child.name],
+                        depth: depth + 1,
+                        expanded: $expanded
+                    )
+                }
+            }
+        }
+    }
+}

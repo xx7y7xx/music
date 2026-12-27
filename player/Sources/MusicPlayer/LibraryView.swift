@@ -1,0 +1,100 @@
+import SwiftUI
+import PlayerCore
+
+/// M3 主界面：侧栏目录树（含底部问题胶囊）+ 工具栏（搜索 / 筛选）+ 主区（目录网格 / 曲目列表）+ 播放条 + 问题面板。
+struct LibraryView: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    SidebarView(state: state)
+                        .frame(width: 226)
+                    Divider()
+                    VStack(spacing: 0) {
+                        ToolbarView(state: state)
+                        Divider()
+                        if let cacheError = state.cacheError {
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
+                                Text(cacheError).font(.caption)
+                                Spacer()
+                            }
+                            .foregroundStyle(Color.orange)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
+                            .background(Color.orange.opacity(0.08))
+                        }
+                        ContentAreaView(state: state, marker: state.player.marker)
+                        if let error = state.player.errorMessage {
+                            ErrorBannerView(message: error) { state.player.clearError() }
+                        }
+                        PlayerBarView(player: state.player)
+                    }
+                }
+            }
+            if state.showProblemPanel, let index = state.index, let summary = state.problemSummary {
+                ProblemPanelView(state: state, index: index, summary: summary)
+            }
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+}
+
+/// 工具栏：全曲库搜索框 + 「只看有问题的曲目」开关。
+struct ToolbarView: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.secondary)
+                TextField("搜索标题、歌手、专辑或文件名", text: $state.searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5))
+                    .onChange(of: state.searchText) { _, newValue in
+                        if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            state.problemCategory = nil
+                        }
+                    }
+                if !state.searchText.isEmpty {
+                    Button {
+                        state.searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 28)
+            .frame(maxWidth: 380)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.1)))
+
+            Button {
+                state.onlyProblems.toggle()
+            } label: {
+                Text(state.onlyProblems ? "只看有问题的曲目 · 开" : "只看有问题的曲目")
+                    .font(.system(size: 11.5))
+                    .padding(.horizontal, 10)
+                    .frame(height: 26)
+                    .background(state.onlyProblems ? Color.orange.opacity(0.18) : Color.primary.opacity(0.05), in: Capsule())
+                    .overlay(Capsule().strokeBorder(state.onlyProblems ? Color.orange.opacity(0.45) : Color.primary.opacity(0.12)))
+                    .foregroundStyle(state.onlyProblems ? Color.orange : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .disabled(state.problemCategory != nil)
+            .opacity(state.problemCategory != nil ? 0.45 : 1)
+            .help("只显示有待补项的曲目（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；目录网格只显示含待补项的目录")
+
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+    }
+}
