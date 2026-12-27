@@ -1,0 +1,13 @@
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 本地生成的分析/报告输出（可能含本机路径）
+out/
+*.local.json
+
+# macOS
+.DS_Store
+
+# WorkBuddy AI assistant local data (memory, skills, session notes)
+.workbuddy/

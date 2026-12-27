@@ -1,0 +1,20 @@
+{
+  "name": "music",
+  "version": "0.0.0",
+  "private": true,
+  "description": "补齐 U 盘 MP3 播放器曲库缺失元数据的 CLI 工具（指纹优先，只补空缺）",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "cli": "tsx src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
