@@ -15,6 +15,8 @@ final class AppState: ObservableObject {
     @Published private(set) var progress: ScanProgress?
     @Published private(set) var currentLibraryPath: String?
     @Published private(set) var cacheError: String?
+    /// 封面解析器（扫描完成后创建）：目录 jpg → 内嵌封面 → 占位；主色取色。
+    @Published private(set) var coverResolver: CoverResolver?
 
     // MARK: 界面导航（M3）
 
@@ -27,6 +29,8 @@ final class AppState: ObservableObject {
     /// 问题面板里点开的类别（非 nil 时主区显示该类别的全部曲目）。
     @Published var problemCategory: ProblemCategory?
     @Published var showProblemPanel: Bool = false
+    /// 沉浸播放页是否展开。
+    @Published var isImmersive: Bool = false
     /// 问题面板「定位」后要高亮并滚动到的曲目 relativePath（一次性）。
     @Published var flashTrack: String?
 
@@ -142,6 +146,7 @@ final class AppState: ObservableObject {
         index = nil
         cacheError = nil
         showProblemPanel = false
+        isImmersive = false
         progress = ScanProgress(filesFound: 0, filesProcessed: 0, currentPath: "")
 
         let previous = cacheStore.load(rootPath: path)
@@ -158,12 +163,14 @@ final class AppState: ObservableObject {
                 DispatchQueue.main.async {
                     guard let self, self.scanToken == token else { return }
                     self.player.setLibrary(result)
+                    self.coverResolver = CoverResolver(rootURL: URL(fileURLWithPath: result.rootPath, isDirectory: true))
                     self.index = result
                     self.currentPath = []
                     self.searchText = ""
                     self.onlyProblems = false
                     self.problemCategory = nil
                     self.showProblemPanel = false
+                    self.isImmersive = false
                     self.flashTrack = nil
                     self.phase = .done
                     self.progress = nil

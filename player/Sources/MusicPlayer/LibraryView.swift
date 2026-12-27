@@ -1,9 +1,11 @@
 import SwiftUI
 import PlayerCore
 
-/// M3 主界面：侧栏目录树（含底部问题胶囊）+ 工具栏（搜索 / 筛选）+ 主区（目录网格 / 曲目列表）+ 播放条 + 问题面板。
+/// 主界面：侧栏目录树（含底部问题胶囊）+ 工具栏 + 主区 + 播放条 + 沉浸播放页 + 问题面板。
 struct LibraryView: View {
     @ObservedObject var state: AppState
+    @Namespace private var coverNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -30,15 +32,40 @@ struct LibraryView: View {
                         if let error = state.player.errorMessage {
                             ErrorBannerView(message: error) { state.player.clearError() }
                         }
-                        PlayerBarView(player: state.player)
+                        PlayerBarView(
+                            player: state.player,
+                            coverResolver: state.coverResolver,
+                            coverNamespace: coverNamespace,
+                            isImmersive: state.isImmersive,
+                            onOpenImmersive: openImmersive
+                        )
                     }
                 }
             }
+            if state.isImmersive, state.player.currentTrack != nil {
+                ImmersivePlayerView(state: state, player: state.player, namespace: coverNamespace, onClose: closeImmersive)
+                    .transition(.opacity)
+                    .zIndex(5)
+            }
             if state.showProblemPanel, let index = state.index, let summary = state.problemSummary {
                 ProblemPanelView(state: state, index: index, summary: summary)
+                    .zIndex(10)
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private func openImmersive() {
+        guard state.player.currentTrack != nil else { return }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85)) {
+            state.isImmersive = true
+        }
+    }
+
+    private func closeImmersive() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85)) {
+            state.isImmersive = false
+        }
     }
 }
 

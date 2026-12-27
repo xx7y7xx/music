@@ -1,10 +1,14 @@
 import SwiftUI
+import AppKit
 import PlayerCore
 
-/// 底部播放条：当前曲目信息（占位封面）、随机 / 上一首 / 播放暂停 / 下一首 / 循环、进度、音量。
-/// （M4 起占位封面会换成真实封面，点击进入沉浸页。）
+/// 底部播放条：当前曲目真实封面（点击封面 / 标题展开沉浸页）、随机 / 上一首 / 播放暂停 / 下一首 / 循环、进度、音量。
 struct PlayerBarView: View {
     @ObservedObject var player: PlaybackController
+    let coverResolver: CoverResolver?
+    let coverNamespace: Namespace.ID
+    let isImmersive: Bool
+    let onOpenImmersive: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -34,6 +38,7 @@ struct PlayerBarView: View {
                             .font(.system(size: 18))
                             .frame(width: 34, height: 34)
                             .background(Color.primary.opacity(0.08), in: Circle())
+                            .symbolEffect(.bounce, value: player.isPlaying)
                     }
                     .buttonStyle(.plain)
                     .disabled(player.currentTrack == nil)
@@ -84,13 +89,23 @@ struct PlayerBarView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Slider(value: $player.volume, in: 0...1)
-                    .frame(width: 80)
+                    .frame(width: 64)
                     .controlSize(.small)
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                Button(action: onOpenImmersive) {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.secondary)
+                .disabled(player.currentTrack == nil)
+                .help("展开沉浸播放页")
             }
-            .frame(width: 140, alignment: .trailing)
+            .frame(width: 176, alignment: .trailing)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 9)
@@ -98,39 +113,59 @@ struct PlayerBarView: View {
     }
 
     private var nowPlayingInfo: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.primary.opacity(0.08))
-                Image(systemName: "music.note")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 46, height: 46)
-
-            VStack(alignment: .leading, spacing: 2) {
-                if let track = player.currentTrack {
-                    if let title = track.title {
-                        Text(title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .lineLimit(1)
-                    } else {
-                        Text(track.fileName)
-                            .font(.system(size: 12))
-                            .italic()
+        Button(action: onOpenImmersive) {
+            HStack(spacing: 10) {
+                coverThumb
+                VStack(alignment: .leading, spacing: 2) {
+                    if let track = player.currentTrack {
+                        if let title = track.title {
+                            Text(title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
+                        } else {
+                            Text(track.fileName)
+                                .font(.system(size: 12))
+                                .italic()
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Text(track.artist ?? "—")
+                            .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                    } else {
+                        Text("未在播放")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
                     }
-                    Text(track.artist ?? "—")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else {
-                    Text("未在播放")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(player.currentTrack == nil)
+        .help(player.currentTrack == nil ? "未在播放" : "点击展开沉浸播放页")
+    }
+
+    @ViewBuilder
+    private var coverThumb: some View {
+        if let track = player.currentTrack {
+            CoverArtView(
+                key: "bar:" + track.relativePath,
+                load: { [coverResolver, track] in coverResolver?.coverImage(for: track) },
+                placeholderSeed: track.album ?? track.fileName,
+                placeholderLabel: String((track.title ?? track.fileName).prefix(1)),
+                cornerRadius: 6
+            )
+            .frame(width: 46, height: 46)
+            .matchedGeometryEffect(id: "nowPlayingCover", in: coverNamespace, isSource: !isImmersive)
+        } else {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.08))
+                Image(systemName: "music.note").font(.system(size: 20)).foregroundStyle(.secondary)
+            }
+            .frame(width: 46, height: 46)
         }
     }
 

@@ -69,4 +69,28 @@ struct RealLibraryTests {
             }
         }
     }
+
+    /// 实盘封面抽检：目录 jpg（范特西）、内嵌 FLAC 封面（One More Light）、一个内嵌 MP3 封面；只读，缓存放临时目录。
+    @Test func resolverLoadsRealCovers() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let root = URL(fileURLWithPath: path)
+        let index = try LibraryScanner(rootURL: root).scan()
+        let cache = try Fixture.makeTempDirectory()
+        defer { Fixture.delete(cache) }
+        let resolver = CoverResolver(rootURL: root, cacheDirectory: cache)
+
+        var picks: [Track] = []
+        if let folderJpg = index.tracks.first(where: { $0.relativePath == "周杰伦/2001.09.14发行-范特西/周杰伦-简单爱.flac" }) { picks.append(folderJpg) }
+        if let flacCover = index.tracks.first(where: { $0.relativePath == "新建文件夹/9-One More Light.flac" }) { picks.append(flacCover) }
+        if let mp3Cover = index.tracks.first(where: { $0.format == .mp3 && $0.hasEmbeddedCover && $0.folderHasImage == false }) { picks.append(mp3Cover) }
+        #expect(picks.count >= 2)
+
+        for track in picks {
+            let image = resolver.coverImage(for: track)
+            let color = resolver.dominantColor(for: track)
+            print("[real-library] cover \(track.relativePath): image=\(image != nil ? "\(Int(image!.size.width))x\(Int(image!.size.height))" : "nil") color=\(color != nil)")
+            #expect(image != nil, "封面解析失败: \(track.relativePath)")
+            #expect(color != nil)
+        }
+    }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 @testable import PlayerCore
 
 /// 合成夹具：不含任何受版权保护的音频；只拼最小的二进制头供解析器测试。
@@ -26,9 +27,11 @@ enum Fixture {
         totalSamples: Int = 200 * 44100,
         tags: [(String, String)] = [],
         picture: Bool = false,
-        corruptFirstItemLength: Bool = false
+        corruptFirstItemLength: Bool = false,
+        embeddedCoverImage: Data? = nil,
+        extraPictures: [(type: UInt32, data: Data)] = []
     ) -> Data {
-        var data = Data([0x66, 0x4C, 0x61, 0x43]) // "fLaC"
+        var blocks: [(type: UInt8, payload: Data)] = []
 
         var streamInfo = Data(count: 34)
         streamInfo[0] = 0x10
@@ -42,7 +45,7 @@ enum Fixture {
         for i in 0..<8 {
             streamInfo[10 + i] = UInt8(truncatingIfNeeded: packed >> UInt64(56 - 8 * i))
         }
-        data.append(block(type: 0, payload: streamInfo, isLast: tags.isEmpty && !picture))
+        blocks.append((0, streamInfo))
 
         if !tags.isEmpty {
             var comment = Data()
@@ -56,13 +59,41 @@ enum Fixture {
                 appendLE32(&comment, UInt32(length))
                 comment.append(contentsOf: item)
             }
-            data.append(block(type: 4, payload: comment, isLast: !picture))
+            blocks.append((4, comment))
         }
 
         if picture {
-            data.append(block(type: 6, payload: Data([0xFF, 0xD8, 0xFF, 0xD9]), isLast: true))
+            blocks.append((6, flacPicturePayload(type: 3, data: Data([0xFF, 0xD8, 0xFF, 0xD9]))))
+        }
+        if let embeddedCoverImage {
+            blocks.append((6, flacPicturePayload(type: 3, data: embeddedCoverImage)))
+        }
+        for extra in extraPictures {
+            blocks.append((6, flacPicturePayload(type: extra.type, data: extra.data)))
+        }
+
+        var data = Data([0x66, 0x4C, 0x61, 0x43]) // "fLaC"
+        for (index, item) in blocks.enumerated() {
+            data.append(block(type: item.type, payload: item.payload, isLast: index == blocks.count - 1))
         }
         return data
+    }
+
+    /// FLAC PICTURE 块负载：type | mime | desc | width/height/depth/colors | data
+    static func flacPicturePayload(type: UInt32, data: Data, mime: String = "image/jpeg") -> Data {
+        var payload = Data()
+        appendBE32(&payload, type)
+        let mimeBytes = Array(mime.utf8)
+        appendBE32(&payload, UInt32(mimeBytes.count))
+        payload.append(contentsOf: mimeBytes)
+        appendBE32(&payload, 0) // description length
+        appendBE32(&payload, 16) // width
+        appendBE32(&payload, 16) // height
+        appendBE32(&payload, 24) // depth
+        appendBE32(&payload, 0)  // colors
+        appendBE32(&payload, UInt32(data.count))
+        payload.append(data)
+        return payload
     }
 
     static func block(type: UInt8, payload: Data, isLast: Bool) -> Data {
@@ -145,5 +176,71 @@ enum Fixture {
         var data = Data([0x00])
         data.append(text.data(using: TextDecoding.gb18030) ?? Data())
         return data
+    }
+
+    // MARK: - 封面夹具
+
+    /// APIC 帧负载：encoding | mime(0结尾) | pictureType | description(按编码终止) | 图片数据
+    static func apicFrame(
+        imageData: Data,
+        pictureType: UInt8 = 3,
+        mime: String = "image/jpeg",
+        description: String = "",
+        encoding: UInt8 = 0
+    ) -> Data {
+        var payload = Data([encoding])
+        payload.append(contentsOf: Array(mime.utf8))
+        payload.append(0)
+        payload.append(pictureType)
+        switch encoding {
+        case 1:
+            payload.append(contentsOf: [0xFF, 0xFE])
+            for unit in description.utf16 {
+                payload.append(UInt8(unit & 0xFF))
+                payload.append(UInt8(unit >> 8))
+            }
+            payload.append(0)
+            payload.append(0)
+        case 2:
+            for unit in description.utf16 {
+                payload.append(UInt8(unit >> 8))
+                payload.append(UInt8(unit & 0xFF))
+            }
+            payload.append(0)
+            payload.append(0)
+        default:
+            payload.append(contentsOf: Array(description.utf8))
+            payload.append(0)
+        }
+        payload.append(imageData)
+        return payload
+    }
+
+    /// 纯色小图（PNG / JPEG 字节），用于封面解析与取色测试。
+    static func solidImageData(
+        red: CGFloat,
+        green: CGFloat,
+        blue: CGFloat,
+        type: NSBitmapImageRep.FileType = .png,
+        side: Int = 8
+    ) -> Data {
+        let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: side,
+            pixelsHigh: side,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        )!
+        for y in 0..<side {
+            for x in 0..<side {
+                rep.setColor(NSColor(deviceRed: red, green: green, blue: blue, alpha: 1), atX: x, y: y)
+            }
+        }
+        return rep.representation(using: type, properties: [:])!
     }
 }

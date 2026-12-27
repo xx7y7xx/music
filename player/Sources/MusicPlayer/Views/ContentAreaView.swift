@@ -53,7 +53,7 @@ private struct FolderContentView: View {
                                     spacing: 20
                                 ) {
                                     ForEach(children, id: \.relativePath) { child in
-                                        FolderCardView(node: child) {
+                                        FolderCardView(node: child, resolver: state.coverResolver) {
                                             state.navigate(to: state.currentPath + [child.name])
                                         }
                                     }
@@ -202,14 +202,23 @@ private struct OnlyProblemsChip: View {
 
 private struct FolderCardView: View {
     let node: FolderNode
+    let resolver: CoverResolver?
     let onOpen: () -> Void
+
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let issues = node.problemTrackCount
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack(alignment: .topTrailing) {
-                    CoverPlaceholder(seed: node.name, label: String(node.name.prefix(1)))
+                    CoverArtView(
+                        key: "card:" + node.relativePath,
+                        load: { [resolver, node] in resolver?.coverImage(for: node) },
+                        placeholderSeed: node.name,
+                        placeholderLabel: String(node.name.prefix(1))
+                    )
                     if issues > 0 {
                         Text("缺 \(issues)")
                             .font(.system(size: 10, weight: .bold))
@@ -223,6 +232,7 @@ private struct FolderCardView: View {
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
+                .shadow(color: Color.black.opacity(hovering ? 0.35 : 0), radius: hovering ? 12 : 0, y: hovering ? 6 : 0)
 
                 Text(node.name)
                     .font(.system(size: 12.5, weight: .semibold))
@@ -235,8 +245,12 @@ private struct FolderCardView: View {
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
+            .scaleEffect(hovering && !reduceMotion ? 1.03 : 1)
+            .animation(.easeOut(duration: 0.18), value: hovering)
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .zIndex(hovering ? 1 : 0)
     }
 }
 

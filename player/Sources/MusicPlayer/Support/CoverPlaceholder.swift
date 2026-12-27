@@ -7,14 +7,7 @@ struct CoverPlaceholder: View {
     let label: String?
     var cornerRadius: CGFloat = 8
 
-    private var hue: Double {
-        var hash: UInt64 = 1469598103934665603
-        for byte in seed.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 1099511628211
-        }
-        return Double(hash % 360) / 360.0
-    }
+    private var hue: Double { coverHue(for: seed) }
 
     var body: some View {
         GeometryReader { geo in
@@ -41,4 +34,14 @@ struct CoverPlaceholder: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.white.opacity(0.08)))
     }
+}
+
+/// 由名字算出的稳定色相（0..<1），占位封面与沉浸页占位背景共用。
+func coverHue(for seed: String) -> Double {
+    var hash: UInt64 = 1469598103934665603
+    for byte in seed.utf8 {
+        hash ^= UInt64(byte)
+        hash = hash &* 1099511628211
+    }
+    return Double(hash % 360) / 360.0
 }
