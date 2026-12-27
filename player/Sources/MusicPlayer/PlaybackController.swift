@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Combine
 import PlayerCore
 
@@ -20,6 +21,13 @@ final class PlaybackController: ObservableObject {
     private var tracksByPath: [String: Track] = [:]
     private var rootURL: URL?
     private var timer: Timer?
+    private let nowPlaying = NowPlayingBridge()
+    /// 封面提供者（AppState 在扫描完成后注入）：给系统「正在播放」提供封面。
+    var artworkProvider: ((Track) -> NSImage?)?
+    private var currentArtwork: NSImage?
+    private var artworkTrackKey: String?
+    private var lastPersistedPosition: TimeInterval = 0
+    private var terminateObserver: NSObjectProtocol?
 
     @Published private(set) var currentTrack: Track? {
         didSet {
@@ -35,7 +43,10 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var currentTime: TimeInterval = 0
     @Published private(set) var duration: TimeInterval = 0
     @Published var volume: Double = 0.7 {
-        didSet { engine.volume = Float(volume) }
+        didSet {
+            engine.volume = Float(volume)
+            UserDefaults.standard.set(volume, forKey: PlayerDefaults.volume)
+        }
     }
     @Published private(set) var repeatMode: RepeatMode = .off
     @Published private(set) var isShuffled = false
@@ -44,13 +55,34 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var queueCount = 0
 
     init() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: PlayerDefaults.volume) != nil {
+            volume = min(1, max(0, defaults.double(forKey: PlayerDefaults.volume)))
+        }
+        if let raw = defaults.string(forKey: PlayerDefaults.repeatMode), let mode = RepeatMode(rawValue: raw) {
+            repeatMode = mode
+        }
+        isShuffled = defaults.bool(forKey: PlayerDefaults.isShuffled)
+
         engine.volume = Float(volume)
+        queue.repeatMode = repeatMode
+        queue.setShuffled(isShuffled)
         engine.onFinish = { [weak self] _ in self?.handleNaturalFinish() }
         engine.onError = { [weak self] _, message in self?.handleEngineError(message) }
+        configureNowPlaying()
+        terminateObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.saveResumeState()
+        }
     }
 
     deinit {
         timer?.invalidate()
+        if let terminateObserver { NotificationCenter.default.removeObserver(terminateObserver) }
+        nowPlaying.tearDown()
     }
 
     // MARK: 曲库
@@ -65,9 +97,14 @@ final class PlaybackController: ObservableObject {
         errorMessage = nil
         currentTrack = nil
         queue = PlayQueue()
+        queue.repeatMode = repeatMode
+        queue.setShuffled(isShuffled)
         queueCount = 0
         tracksByPath = Dictionary(uniqueKeysWithValues: index.tracks.map { ($0.relativePath, $0) })
         rootURL = URL(fileURLWithPath: index.rootPath, isDirectory: true)
+        currentArtwork = nil
+        artworkTrackKey = nil
+        publishNowPlaying()
     }
 
     // MARK: 播放入口
@@ -95,6 +132,7 @@ final class PlaybackController: ObservableObject {
             engine.pause()
             isPlaying = false
             stopTimer()
+            saveResumeState()
         } else {
             if duration > 0, currentTime >= duration - 0.05 {
                 engine.currentTime = 0
@@ -104,10 +142,12 @@ final class PlaybackController: ObservableObject {
             if engine.play() {
                 isPlaying = true
                 startTimer()
+                lastPersistedPosition = currentTime
             } else {
                 errorMessage = "无法继续播放：\(track.fileName)（播放器拒绝播放）"
             }
         }
+        publishNowPlaying()
     }
 
     func next() {
@@ -137,6 +177,8 @@ final class PlaybackController: ObservableObject {
         let clamped = max(0, min(time, max(duration, 0)))
         engine.currentTime = clamped
         currentTime = clamped
+        saveResumeState()
+        publishNowPlaying()
     }
 
     func scrub(to time: TimeInterval) {
@@ -163,15 +205,149 @@ final class PlaybackController: ObservableObject {
         case .one: repeatMode = .off
         }
         queue.repeatMode = repeatMode
+        UserDefaults.standard.set(repeatMode.rawValue, forKey: PlayerDefaults.repeatMode)
     }
 
     func toggleShuffle() {
         isShuffled.toggle()
         queue.setShuffled(isShuffled)
+        UserDefaults.standard.set(isShuffled, forKey: PlayerDefaults.isShuffled)
     }
 
     func clearError() {
         errorMessage = nil
+    }
+
+    // MARK: 系统集成与续播（M6）
+
+    /// U 盘拔出等系统事件：若在播则暂停，并把续播位置落盘。
+    func pauseForSystemEvent() {
+        if isPlaying {
+            engine.pause()
+            isPlaying = false
+            stopTimer()
+        }
+        saveResumeState()
+        publishNowPlaying()
+    }
+
+    /// 保存续播位置（切歌、暂停、退出、每 2 秒各调一次）。
+    func saveResumeState() {
+        guard let track = currentTrack else { return }
+        let position: TimeInterval
+        if isSeeking {
+            position = max(0, currentTime)
+        } else {
+            position = max(0, min(currentTime, max(duration, 0)))
+        }
+        let defaults = UserDefaults.standard
+        defaults.set(track.relativePath, forKey: PlayerDefaults.lastTrackPath)
+        defaults.set(position, forKey: PlayerDefaults.lastPosition)
+        lastPersistedPosition = position
+    }
+
+    /// 启动 / U 盘重新挂载后恢复上次曲目与进度：加载但不播放，按播放键从该秒继续。
+    func restore(track: Track, position: TimeInterval, queueTrackIDs: [String], startAt index: Int) {
+        guard let rootURL, queueTrackIDs.indices.contains(index) else { return }
+        stopTimer()
+        errorMessage = nil
+        queue.repeatMode = repeatMode
+        queue.setQueue(trackIDs: queueTrackIDs, startAt: index)
+        queueCount = queueTrackIDs.count
+        currentTrack = track
+        currentArtwork = nil
+        artworkTrackKey = nil
+        do {
+            try engine.load(url: rootURL.appendingPathComponent(track.relativePath))
+            engine.volume = Float(volume)
+            let loaded = engine.duration
+            duration = loaded > 0 ? loaded : (track.duration ?? 0)
+            let clamped = min(max(0, position), max(0, duration - 0.05))
+            engine.currentTime = clamped
+            currentTime = clamped
+            isPlaying = false
+        } catch {
+            isPlaying = false
+            currentTime = 0
+            duration = track.duration ?? 0
+            errorMessage = "无法恢复上次曲目：\(track.fileName)（\(error.localizedDescription)）"
+        }
+        saveResumeState()
+        publishNowPlaying()
+    }
+
+    private func configureNowPlaying() {
+        nowPlaying.setHandlers(NowPlayingBridge.Handlers(
+            play: { [weak self] in
+                guard let self, self.currentTrack != nil else { return false }
+                if !self.isPlaying { self.togglePlayPause() }
+                return true
+            },
+            pause: { [weak self] in
+                guard let self, self.isPlaying else { return false }
+                self.togglePlayPause()
+                return true
+            },
+            toggle: { [weak self] in
+                guard let self, self.currentTrack != nil else { return false }
+                self.togglePlayPause()
+                return true
+            },
+            next: { [weak self] in
+                guard let self, self.currentTrack != nil else { return false }
+                self.next()
+                return true
+            },
+            previous: { [weak self] in
+                guard let self, self.currentTrack != nil else { return false }
+                self.previous()
+                return true
+            },
+            seek: { [weak self] time in
+                guard let self, self.currentTrack != nil else { return false }
+                self.seek(to: time)
+                return true
+            }
+        ))
+    }
+
+    private func trackKey(_ track: Track) -> String {
+        "\(track.relativePath)|\(track.fileSize)|\(track.modifiedAt)"
+    }
+
+    private func publishNowPlaying() {
+        guard let track = currentTrack else {
+            artworkTrackKey = nil
+            currentArtwork = nil
+            nowPlaying.update(track: nil, isPlaying: false, currentTime: 0, duration: 0, artwork: nil)
+            return
+        }
+        let key = trackKey(track)
+        if artworkTrackKey != key {
+            artworkTrackKey = key
+            currentArtwork = nil
+            if let provider = artworkProvider {
+                Task.detached(priority: .utility) {
+                    let image = provider(track)
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, let current = self.currentTrack, self.trackKey(current) == key else { return }
+                        self.currentArtwork = image
+                        self.pushNowPlayingInfo()
+                    }
+                }
+            }
+        }
+        pushNowPlayingInfo()
+    }
+
+    private func pushNowPlayingInfo() {
+        nowPlaying.update(
+            track: currentTrack,
+            isPlaying: isPlaying,
+            currentTime: currentTime,
+            duration: max(duration, 0),
+            artwork: currentArtwork
+        )
     }
 
     // MARK: 内部
@@ -182,6 +358,8 @@ final class PlaybackController: ObservableObject {
         currentTrack = track
         currentTime = 0
         duration = track.duration ?? 0
+        currentArtwork = nil
+        artworkTrackKey = nil
         do {
             try engine.load(url: url)
             engine.volume = Float(volume)
@@ -191,6 +369,8 @@ final class PlaybackController: ObservableObject {
             isPlaying = ok
             if ok {
                 startTimer()
+                lastPersistedPosition = 0
+                saveResumeState()
             } else {
                 errorMessage = "无法播放：\(track.fileName)（播放器拒绝播放）"
             }
@@ -198,6 +378,7 @@ final class PlaybackController: ObservableObject {
             isPlaying = false
             errorMessage = error.localizedDescription
         }
+        publishNowPlaying()
     }
 
     private func handleNaturalFinish() {
@@ -213,6 +394,7 @@ final class PlaybackController: ObservableObject {
             if engine.play() {
                 isPlaying = true
                 startTimer()
+                saveResumeState()
             } else {
                 isPlaying = false
                 errorMessage = "无法重播：\(currentTrack?.fileName ?? "当前曲目")（播放器拒绝播放）"
@@ -233,7 +415,9 @@ final class PlaybackController: ObservableObject {
             currentTime = 0
             let loaded = engine.duration
             if loaded > 0 { duration = loaded }
+            saveResumeState()
         }
+        publishNowPlaying()
     }
 
     private func handleEngineError(_ message: String) {
@@ -241,6 +425,8 @@ final class PlaybackController: ObservableObject {
         stopTimer()
         let name = currentTrack?.fileName ?? "当前曲目"
         errorMessage = "播放中断：\(name)（\(message)）"
+        saveResumeState()
+        publishNowPlaying()
     }
 
     private func startTimer() {
@@ -263,5 +449,9 @@ final class PlaybackController: ObservableObject {
         let loaded = engine.duration
         if loaded > 0 { duration = loaded }
         currentTime = max(0, min(engine.currentTime, max(duration, 0)))
+        // 播放中每 2 秒落盘一次续播位置（切歌 / 暂停 / 退出另有即时写入）。
+        if abs(currentTime - lastPersistedPosition) >= 2 {
+            saveResumeState()
+        }
     }
 }

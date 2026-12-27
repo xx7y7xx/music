@@ -20,8 +20,13 @@ final class AppState: ObservableObject {
 
     // MARK: 界面导航（M3）
 
-    /// 当前目录（从曲库根开始的目录名路径；空数组 = 根）。
-    @Published var currentPath: [String] = []
+    /// 当前目录（从曲库根开始的目录名路径；空数组 = 根）。变化即写入「上次目录」。
+    @Published var currentPath: [String] = [] {
+        didSet {
+            guard oldValue != currentPath else { return }
+            UserDefaults.standard.set(currentPath, forKey: PlayerDefaults.lastDirectory)
+        }
+    }
     /// 全曲库搜索词（非空时主区显示搜索结果）。
     @Published var searchText: String = ""
     /// 只看有问题的曲目（对目录网格 / 曲目列表 / 搜索生效）。
@@ -33,6 +38,10 @@ final class AppState: ObservableObject {
     @Published var isImmersive: Bool = false
     /// 问题面板「定位」后要高亮并滚动到的曲目 relativePath（一次性）。
     @Published var flashTrack: String?
+    /// 顶部提示条（如「上次播放的曲目已不存在」）；可手动关闭。
+    @Published var notice: String?
+    /// 曲库所在卷已卸载（U 盘拔出）：RootView 显示「U 盘已拔出」空状态。
+    @Published private(set) var isLibraryUnmounted = false
 
     static let libraryPathKey = "libraryPath"
 
@@ -102,11 +111,25 @@ final class AppState: ObservableObject {
 
     private let cacheStore = IndexCacheStore()
     private var scanToken = 0
+    private var workspaceObservers: [NSObjectProtocol] = []
 
-    init() {
+    /// 为什么扫描：决定扫完之后怎么处理导航 / 续播。
+    enum ScanReason {
+        /// 启动或换曲库：恢复上次目录与上次曲目 / 进度（换曲库时记忆已清空，等于从头开始）。
+        case launch
+        /// 手动「重新扫描」：回到根目录，不恢复续播。
+        case manual
+        /// U 盘重新插入：停留在原目录，并恢复上次曲目 / 进度（保持暂停）。
+        case remount
+    }
+
+    static let shared = AppState()
+
+    private init() {
+        observeVolumeMounts()
         if let path = UserDefaults.standard.string(forKey: Self.libraryPathKey), !path.isEmpty {
             currentLibraryPath = path
-            startScan(path: path)
+            startScan(path: path, reason: .launch)
         }
     }
 
@@ -120,20 +143,30 @@ final class AppState: ObservableObject {
         panel.message = "选择 U 盘（或任意包含 FLAC / MP3 的文件夹）作为曲库"
         panel.directoryURL = URL(fileURLWithPath: "/Volumes", isDirectory: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let isSameLibrary = (url.path == currentLibraryPath)
         UserDefaults.standard.set(url.path, forKey: Self.libraryPathKey)
+        if !isSameLibrary {
+            // 换曲库：清掉上一曲库的续播与目录记忆，避免串库。
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
+            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
+            defaults.removeObject(forKey: PlayerDefaults.lastDirectory)
+        }
         currentLibraryPath = url.path
-        startScan(path: url.path)
+        isLibraryUnmounted = false
+        notice = nil
+        startScan(path: url.path, reason: .manual)
     }
 
     func rescan() {
         if let path = currentLibraryPath, FileManager.default.fileExists(atPath: path) {
-            startScan(path: path)
+            startScan(path: path, reason: .manual)
         } else {
             chooseLibrary()
         }
     }
 
-    func startScan(path: String) {
+    func startScan(path: String, reason: ScanReason = .manual) {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             phase = .failed("未找到曲库：\(path)\n请插入 U 盘，或重新选择文件夹。")
@@ -145,6 +178,7 @@ final class AppState: ObservableObject {
         phase = .scanning
         index = nil
         cacheError = nil
+        notice = nil
         showProblemPanel = false
         isImmersive = false
         progress = ScanProgress(filesFound: 0, filesProcessed: 0, currentPath: "")
@@ -164,14 +198,30 @@ final class AppState: ObservableObject {
                     guard let self, self.scanToken == token else { return }
                     self.player.setLibrary(result)
                     self.coverResolver = CoverResolver(rootURL: URL(fileURLWithPath: result.rootPath, isDirectory: true))
+                    self.player.artworkProvider = { [weak self] track in
+                        self?.coverResolver?.coverImage(for: track)
+                    }
                     self.index = result
-                    self.currentPath = []
                     self.searchText = ""
                     self.onlyProblems = false
                     self.problemCategory = nil
                     self.showProblemPanel = false
                     self.isImmersive = false
                     self.flashTrack = nil
+                    switch reason {
+                    case .launch:
+                        self.restoreNavigation(in: result)
+                        self.restoreResumeState(in: result)
+                    case .remount:
+                        // 停留在原目录（失效则回根），并恢复上次曲目 / 进度（保持暂停）。
+                        if Self.folder(at: self.currentPath, in: result.root) == nil {
+                            self.currentPath = []
+                        }
+                        self.restoreResumeState(in: result)
+                    case .manual:
+                        self.currentPath = []
+                    }
+                    self.isLibraryUnmounted = false
                     self.phase = .done
                     self.progress = nil
                     do {
@@ -192,5 +242,86 @@ final class AppState: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: - U 盘拔插（M6）
+
+    private func observeVolumeMounts() {
+        let center = NSWorkspace.shared.notificationCenter
+        let willUnmount = center.addObserver(forName: NSWorkspace.willUnmountNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self, let volumeURL = Self.volumeURL(from: note), self.isLibrary(onVolume: volumeURL) else { return }
+            // 卸载前先暂停，避免播放中对即将消失的卷继续读取。
+            self.player.pauseForSystemEvent()
+        }
+        let didUnmount = center.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self, let volumeURL = Self.volumeURL(from: note), self.isLibrary(onVolume: volumeURL) else { return }
+            self.player.pauseForSystemEvent()
+            self.isLibraryUnmounted = true
+            self.showProblemPanel = false
+            self.isImmersive = false
+        }
+        let didMount = center.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self, self.isLibraryUnmounted,
+                  let volumeURL = Self.volumeURL(from: note), self.isLibrary(onVolume: volumeURL) else { return }
+            self.remountIfAvailable()
+        }
+        workspaceObservers = [willUnmount, didUnmount, didMount]
+    }
+
+    private static func volumeURL(from note: Notification) -> URL? {
+        note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+    }
+
+    /// 曲库路径是否就在这个卷上（等于卷根，或在其子目录里）。
+    private func isLibrary(onVolume volumeURL: URL) -> Bool {
+        guard let libraryPath = currentLibraryPath else { return false }
+        let volume = volumeURL.standardizedFileURL.path
+        let library = URL(fileURLWithPath: libraryPath).standardizedFileURL.path
+        return library == volume || library.hasPrefix(volume.hasSuffix("/") ? volume : volume + "/")
+    }
+
+    private func remountIfAvailable() {
+        guard let path = currentLibraryPath else { return }
+        if FileManager.default.fileExists(atPath: path) {
+            isLibraryUnmounted = false
+            startScan(path: path, reason: .remount)
+        } else {
+            // 挂载通知有时早于文件系统可用，稍等一次再试。
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self, self.isLibraryUnmounted, FileManager.default.fileExists(atPath: path) else { return }
+                self.isLibraryUnmounted = false
+                self.startScan(path: path, reason: .remount)
+            }
+        }
+    }
+
+    // MARK: - 启动恢复（M6：上次目录 + 上次曲目 / 位置）
+
+    private func restoreNavigation(in index: LibraryIndex) {
+        let saved = UserDefaults.standard.stringArray(forKey: PlayerDefaults.lastDirectory) ?? []
+        if Self.folder(at: saved, in: index.root) != nil {
+            currentPath = saved
+        } else {
+            currentPath = []
+        }
+    }
+
+    private func restoreResumeState(in index: LibraryIndex) {
+        let defaults = UserDefaults.standard
+        guard let path = defaults.string(forKey: PlayerDefaults.lastTrackPath), !path.isEmpty else { return }
+        let position = max(0, defaults.double(forKey: PlayerDefaults.lastPosition))
+        guard let track = index.tracks.first(where: { $0.relativePath == path }) else {
+            // 上次曲目已不在曲库里：清掉记录，只保留上次目录（已由 restoreNavigation 恢复），并提示。
+            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
+            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
+            notice = "上次播放的曲目已不存在"
+            return
+        }
+        let components = path.split(separator: "/").map(String.init)
+        let folderPath = Array(components.dropLast())
+        guard let folder = Self.folder(at: folderPath, in: index.root) else { return }
+        let queue = folder.tracks.map(\.relativePath)
+        guard let start = queue.firstIndex(of: path) else { return }
+        player.restore(track: track, position: position, queueTrackIDs: queue, startAt: start)
     }
 }

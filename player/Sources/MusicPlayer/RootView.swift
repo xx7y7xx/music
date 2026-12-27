@@ -1,24 +1,49 @@
 import SwiftUI
 import PlayerCore
 
-/// 进入各里程碑界面的入口：未选曲库 / 扫描中 / 扫描完成（M2 起为播放验收页）/ 失败。
+/// 进入各里程碑界面的入口：U 盘拔出 / 未选曲库 / 扫描中 / 曲库界面 / 失败。
 struct RootView: View {
-    @StateObject private var state = AppState()
+    @StateObject private var state = AppState.shared
 
     var body: some View {
         ZStack {
             Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
-            switch state.phase {
-            case .idle:
-                idleView
-            case .scanning:
-                scanningView
-            case .done:
-                LibraryView(state: state)
-            case .failed(let message):
-                failedView(message)
+            if state.isLibraryUnmounted {
+                unmountedView
+            } else {
+                switch state.phase {
+                case .idle:
+                    idleView
+                case .scanning:
+                    scanningView
+                case .done:
+                    LibraryView(state: state)
+                case .failed(let message):
+                    failedView(message)
+                }
             }
         }
+    }
+
+    // MARK: U 盘拔出（M6）
+
+    private var unmountedView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "externaldrive.badge.xmark")
+                .font(.system(size: 40, weight: .regular))
+                .foregroundStyle(.secondary)
+            Text("U 盘已拔出")
+                .font(.title3.weight(.semibold))
+            Text("曲库位置已不可用：\(state.currentLibraryPath ?? "—")\n重新插入后会重新扫描曲库（走缓存）并回到当前目录，不会自动继续播放。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 560)
+            Button("选择其他文件夹…") { state.chooseLibrary() }
+                .controlSize(.large)
+                .padding(.top, 6)
+        }
+        .padding(40)
     }
 
     // MARK: 未选曲库

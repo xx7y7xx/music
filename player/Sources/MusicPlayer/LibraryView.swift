@@ -17,6 +17,24 @@ struct LibraryView: View {
                     VStack(spacing: 0) {
                         ToolbarView(state: state)
                         Divider()
+                        if let notice = state.notice {
+                            HStack(spacing: 6) {
+                                Image(systemName: "info.circle.fill").font(.system(size: 11))
+                                Text(notice).font(.caption)
+                                Spacer()
+                                Button {
+                                    state.notice = nil
+                                } label: {
+                                    Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.plain)
+                                .help("关闭提示")
+                            }
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
+                            .background(Color.accentColor.opacity(0.10))
+                        }
                         if let cacheError = state.cacheError {
                             HStack(spacing: 6) {
                                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))

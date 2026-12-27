@@ -25,3 +25,9 @@
 - **窗口级快捷键（Esc 等）不能只靠 `.onExitCommand`**：它依赖焦点/命令路由，覆盖层通常拿不到焦点，按了没反应。
   - 写法：`onAppear` 时 `NSEvent.addLocalMonitorForEvents(matching: .keyDown)` 监听 `keyCode == 53` 调关闭并 `return nil` 吞掉事件，`onDisappear` 里 `removeMonitor`。统一封装在 `player/Sources/MusicPlayer/Support/EscapeKeyHandler.swift` 的 `.onEscapeKey { ... }`，沉浸页与问题面板共用（2026-12-28 实测问题面板原来用 `.onExitCommand` 同样按 Esc 无效，已一并换成它）。
 - **交付 UI 前的自查矩阵**：每个交互覆盖层按「状态 × 操作」列全（如 封面来源 {目录 jpg, 内嵌, 占位} × {展开, 返回按钮, Esc, 切歌, 拖动进度, 收起}），并用窗口坐标确认按钮确实落在窗口框内（harness 的辅助功能坐标检查）。单测只能覆盖 PlayerCore 纯逻辑，覆盖不到布局与焦点/键盘路由。
+
+## 系统集成（M6 实测后补）
+
+- **MediaPlayer / 媒体键**：SwiftPM 直接 `import MediaPlayer` 自动链接，无需额外 entitlement；本地 ad-hoc 签名的 `.app` 上 `MPNowPlayingInfoCenter` 与 `MPRemoteCommandCenter` 生效。发布「正在播放」时除 `nowPlayingInfo` 外还要设置 `playbackState`（`.playing/.paused/.stopped`）；`addTarget(handler:)` 的闭包会被 command 持有，闭包里别再强引用控制器（用 `[weak self]`）；退出前 `removeTarget` + 清空 `nowPlayingInfo`。实测控制中心「正在播放」卡片的暂停键能驱动 app；物理键盘媒体键走同一通道，需用户按键确认。
+- **U 盘拔插测试**：不要拿真实 U 盘试卸载。用 `hdiutil create -volname MPTEST -srcfolder <目录> -ov -format UDRW /tmp/x.dmg` + `hdiutil attach` 造一个迷你测试卷，改 `defaults write io.github.xx7y7xx.music.player libraryPath` 指向它后启动 app；`hdiutil detach` 会因播放器持有音频文件句柄报 `Resource busy`，改用 `hdiutil detach -force` 模拟拔出；测完 `hdiutil detach`、删除 `~/Library/Caches/MusicPlayer/index-<hash>.json`、恢复 `libraryPath` 并清掉 `last*` / `volume` 等测试键。
+- **U 盘被外部进程改写会让缓存失效、扫描变慢**：M6 验证时发现 U 盘上 30+ 个 MP3 的 mtime / 体积被别的进程持续改动（不是播放器写的——播放器只读 U 盘），`LibraryScanner` 按 size+mtime 判定缓存失效，于是每次启动重读这些文件，且 `ls /Volumes/NO NAME` 单次就要 12 秒、整次扫描拖到数分钟。排查缓存「没生效」时先对比缓存 JSON 里的 `fileSize` / `modifiedAt` 与磁盘现状，别先怀疑扫描器。
