@@ -29,7 +29,7 @@ Node.js + TypeScript CLI，轻量优先，不引入重型框架。
 - **中文繁转简**：MusicBrainz 返回的繁体中文在写入前转简体（仅影响补空缺写入的值；已有值不覆盖、不算冲突）。
 - **数据源**：MusicBrainz + AcoustID 为主，iTunes Search API 为辅；不使用非官方华语音乐接口。
 - **外部命令依赖假设已存在**：启动时预检一次，缺失则报错退出并附安装命令。
-- **文档回流**：决策记录放 `docs/plans/`，证据快照放 `docs/research/`；工具链坑点集中到 `docs/toolchain.md`。
+- **文档回流**：决策记录放 `docs/plans/`，证据快照放 `docs/research/`；工具链坑点集中到 `docs/toolchain.md`；目标设备遵守的标签标准记录在 `docs/devices.md`（写入新字段/换设备前先对照）。
 
 ## 测试与验收
 

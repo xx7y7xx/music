@@ -1,0 +1,3434 @@
+{
+ "schemaVersion": 1,
+ "title": "Phase 5 剩余待补项工作单（P4 之后）",
+ "generatedAt": "2026-12-28T21:38:52+08:00",
+ "plan": "docs/plans/2026-12-28-p5-remaining-fixes.md",
+ "source": {
+  "libraryRoot": "/Volumes/NO NAME",
+  "totalTracks": 1446,
+  "problemTrackCount": 1445,
+  "indexCache": "/Users/chenyang/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json",
+  "indexSchemaVersion": 2,
+  "indexGeneratedAt": "2026-12-28T21:04:42+08:00",
+  "localDerivedInputs": [
+   "out/p3/cover_map.json",
+   "out/p3/l3_candidates.json",
+   "out/p4/plan.json",
+   "out/p4/tags_before.json",
+   "out/p4/confirmed.json"
+  ]
+ },
+ "panelCounts": {
+  "parseIssue": 0,
+  "untagged": 14,
+  "title": 15,
+  "artist": 15,
+  "album": 14,
+  "year": 89,
+  "trackNumber": 87,
+  "genre": 927,
+  "cover": 284,
+  "lyrics": 1272
+ },
+ "actionableSummary": {
+  "uniqueTracks": 300,
+  "coverMissing": 284,
+  "fieldMissing": 95,
+  "bothCoverAndField": 79,
+  "taskCoveredTracks": 257,
+  "coverOnlyNoImageOutOfScope": 43,
+  "note": "300 = 有任务覆盖的 257 首 + 仅缺封面且确认无图可找的 43 首（范围外）；同一首可出现在多个任务里，按曲目去重。"
+ },
+ "legend": {
+  "missing": "播放器口径的待补项：title/artist/album/year/trackNumber/genre（空串、纯空白、字面 None 算缺失）+ cover（无内嵌封面且同目录无 jpg）；不含 lyrics",
+  "overlap": "同一首可出现在多个任务里（例如 T1 里 1 首同时缺 title/artist → 也在 T3c；T2 里 18 首同时缺字段 → 也在 T3a/T3c；T3b 的 14 首同时在缺封面与缺字段两侧）"
+ },
+ "tasks": [
+  {
+   "id": "T1",
+   "title": "封面补查：P4 补上专辑标签后还没查过封面",
+   "count": 143,
+   "blocking": "cover",
+   "how": "对每首用 album 标签 + artist 查 CAA（release-group / release front）→ 无图再 iTunes Search API（country 用默认 US 或 TW；country=cn 返回空）。查不到就留空并记录，不硬凑。",
+   "accept": "按 AGENTS.md：先 dry-run 报告、用户确认后才写；写前导快照、写后校验音频流。",
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - 10,000 Promises.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "10,000 Promises",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - All Of Your Life (You Need Love).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "This Is Us",
+     "title": "All of Your Life (You Need Love)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Any Other Way.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Any Other Way",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Anywhere For You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Anywhere for You: A Special Thank You to All Our Fans",
+     "title": "Anywhere for You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Boys Will Be Boys.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "Boys Will Be Boys",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Crawling Back to You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "Crawling Back to You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Darlin'.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "Darlin’",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Drowning.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Drowning",
+     "title": "Drowning",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Every Time I Close My Eyes.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "Every Time I Close My Eyes",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Everybody (Radio Edit).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "Everybody (Backstreet’s Back) (radio edit)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Everyone.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "Everyone",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Get Another Boyfriend.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "Get Another Boyfriend",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Get Down.flac",
+     "format": "flac",
+     "artist": "Back street Boys",
+     "album": "Backstreet Boys",
+     "title": "Get Down",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Helpless When She Smiles.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Helpless When She Smiles",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I Need You Tonight.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Millennium",
+     "title": "I Need You Tonight",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I Promise You (With Everything I Am).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "I Promise You (With Everything I Am)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I Still... (Album Version).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "I Still…",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I Wanna Be With You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "I Wanna Be With You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - If I Don't Have You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "If I Don’t Have You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - If I Knew Then.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "This Is Us",
+     "title": "If I Knew Then",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - In Pieces.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "In Pieces",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Inconsolable.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Inconsolable",
+     "title": "Inconsolable",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - It's Gotta Be You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Millennium",
+     "title": "It’s Gotta Be You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - It's True.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "It’s True",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Just To Be Close To You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "Just to Be Close to You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Just Want You to Know.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "Just Want You to Know (5.1 mix)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Let's Have A Party.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet Boys",
+     "title": "Let’s Have a Party",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Like a Child.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "Like a Child",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Lose It All.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "Lose It All",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Love Will Keep You Up All Night.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Love Will Keep You Up All Night",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Masquerade.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "This Is Us",
+     "title": "Masquerade",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - No One Else Comes Close.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Millennium",
+     "title": "No One Else Comes Close",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - One In A Million.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "One in a Million",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Panic.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Panic",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Safest Place to Hide.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "Safest Place to Hide",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Set Adrift on Memory Bliss.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "Set Adrift on Memory Bliss",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Shattered.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "This Is Us",
+     "title": "Shattered",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - She's A Dream.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "This Is Us",
+     "title": "She’s a Dream",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Show Me The Meaning Of Being Lonely.flac",
+     "format": "flac",
+     "artist": "Back street Boys",
+     "album": "Millennium",
+     "title": "Show Me The Meaning Of Being Lonely",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Siberia.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Never Gone",
+     "title": "Siberia",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Something That I Already Know.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Something That I Already Know",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Spanish Eyes.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Millennium",
+     "title": "Spanish Eyes",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - That's What She Said.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "That’s What She Said",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - That's the Way I Like It.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Backstreet’s Back",
+     "title": "That’s the Way I Like It",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - The Perfect Fan.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Millennium",
+     "title": "The Perfect Fan",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Time.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "Time",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Trouble Is.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Trouble Is",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Unmistakable.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Unmistakable",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Unsuspecting Sunday Afternoon.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "Unsuspecting Sunday Afternoon",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Yes I Will.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Black & Blue",
+     "title": "Yes I Will",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - You Can Let Go.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "Unbreakable",
+     "title": "You Can Let Go",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Beyond.flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Random Access Memories",
+     "title": "Beyond",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Digital Love (Album Version).flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Discovery",
+     "title": "Digital Love",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Giorgio By Moroder.flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Random Access Memories",
+     "title": "Giorgio by Moroder",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk、Panda Bear - Doin' It Right.flac",
+     "format": "flac",
+     "artist": "Daft Punk / Panda Bear",
+     "album": "Random Access Memories",
+     "title": "Doin’ It Right",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk、julian casablancas - Instant Crush.flac",
+     "format": "flac",
+     "artist": "Daft Punk / Julian Casablancas",
+     "album": "Random Access Memories",
+     "title": "Instant Crush",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk、paul williams - Touch.flac",
+     "format": "flac",
+     "artist": "Daft Punk / Paul Williams",
+     "album": "Random Access Memories",
+     "title": "Touch",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Faint.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Meteora",
+     "title": "Faint",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Points of Authority.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Live in Texas",
+     "title": "Points of Authority",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Runaway.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Hybrid Theory",
+     "title": "Runaway",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Wish (Live).flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Underground 4.0",
+     "title": "Wish",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Wretches and Kings.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "A Thousand Suns",
+     "title": "Wretches and Kings",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - 1stp Klosr.flac",
+     "format": "flac",
+     "artist": "Linkin Park / The Humble Brothers / Jonathan Davis",
+     "album": "Reanimation",
+     "title": "1Stp Klosr",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Enth E Nd.flac",
+     "format": "flac",
+     "artist": "Linkin Park / Kutmasta Kurt / Motion Man",
+     "album": "Reanimation",
+     "title": "Enth E nd",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Frgt10.flac",
+     "format": "flac",
+     "artist": "Linkin Park / Alchemist / Chali 2na",
+     "album": "Reanimation",
+     "title": "Frgt/10",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Krwlng.flac",
+     "format": "flac",
+     "artist": "Linkin Park / Mike Shinoda / Aaron Lewis",
+     "album": "Reanimation",
+     "title": "Krwlng",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - The Little Things Give You Away.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Minutes to Midnight",
+     "title": "The Little Things Give You Away",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Valentine's Day.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Minutes to Midnight",
+     "title": "Valentine’s Day",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Wth#You.flac",
+     "format": "flac",
+     "artist": "Linkin Park / Chairman Hahn / Aceyalone",
+     "album": "Reanimation",
+     "title": "Wth>You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park、Bun B - Roads Untraveled - 混音版.flac",
+     "format": "flac",
+     "album": "Recharged",
+     "missing": [
+      "title",
+      "artist",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park、Steve Aoki - A Light That Never Comes.flac",
+     "format": "flac",
+     "artist": "Linkin Park / Steve Aoki",
+     "album": "Recharged",
+     "title": "A Light That Never Comes",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - A Great Day For Freedom (2011 - Remaster).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Division Bell",
+     "title": "A Great Day for Freedom",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall I.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Wall",
+     "title": "Another Brick in the Wall, Part I",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Any Colour You Like (Live).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "p·u·l·s·e",
+     "title": "Any Colour You Like",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Apples And Oranges.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Apples and Oranges",
+     "title": "Apples and Oranges",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Brain Damage.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Dark Side of the Moon",
+     "title": "Brain Damage",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Candy And A Currant Bun.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Arnold Layne",
+     "title": "Candy and a Currant Bun",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Carefull With That Axe, Eugene.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Point Me at the Sky / Careful With That Axe Eugene",
+     "title": "Careful With That Axe, Eugene",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Have A Cigar.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Wish You Were Here",
+     "title": "Have A Cigar",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Hey You.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Wall",
+     "title": "Hey You",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Lost For Words (2011 - Remaster).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Division Bell",
+     "title": "Lost for Words (5.1 mix)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Marooned (2011 Remastered Version).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Division Bell",
+     "title": "Marooned",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - On The Run (Live).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "p·u·l·s·e",
+     "title": "On the Run",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - On the Turning Away.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Delicate Sound of Thunder",
+     "title": "On the Turning Away",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Paintbox.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Relics",
+     "title": "Paintbox",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Remember A Day.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "A Saucerful of Secrets",
+     "title": "Remember a Day",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Shine On You Crazy Diamond (Parts 1 - 5) [2011 - Remaster].flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Wish You Were Here",
+     "title": "Shine On You Crazy Diamond (Parts I - V)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Sorrow.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "A Momentary Lapse of Reason",
+     "title": "Sorrow",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Stay.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Free Four / Stay",
+     "title": "Stay",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - The Fletcher Memorial Home.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Final Cut",
+     "title": "The Fletcher Memorial Home",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time (Live).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "p·u·l·s·e",
+     "title": "Time",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - What Do You Want From Me (2011 - Remaster).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Division Bell",
+     "title": "What Do You Want From Me",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Yet Another Movie.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Delicate Sound of Thunder",
+     "title": "Yet Another Movie",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Ain't That A Kick In The Head.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "…Allow Us to Be Frank",
+     "title": "Ain’t That a Kick in the Head",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Can't Lose What You Never Had.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Westlife",
+     "title": "Can’t Lose What You Never Had",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Clementine.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "…Allow Us to Be Frank",
+     "title": "Clementine",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Con Lo Bien Que Te Ves (When You're Looking Like That).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Coast to Coast",
+     "title": "When You’re Looking Like That",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Don't Calm The Storm.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Swear It Again EP",
+     "title": "Don't Calm the Storm",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Every Little Thing You Do.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Coast to Coast",
+     "title": "Every Little Thing You Do",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Fool Again.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Westlife",
+     "title": "Fool Again",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Get Away.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "B-Sides, Rarities and Remixes",
+     "title": "Get Away",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - I'll Be There.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "What Makes a Man",
+     "title": "I’ll Be There",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - If Your Heart'S Not In It.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "World of Our Own",
+     "title": "If Your Heart’s Not in It",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Let There Be Love.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "…Allow Us to Be Frank",
+     "title": "Let There Be Love",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Loneliness Knows Me By Name.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Coast to Coast",
+     "title": "Loneliness Knows Me by Name",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Love Crime.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "World of Our Own",
+     "title": "Love Crime",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Mandy (Live at the O2).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Greatest Hits",
+     "title": "Mandy (live at the O2)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - No Place That Far.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Coast to Coast",
+     "title": "No Place That Far",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - On The Wings Of Love.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "B-Sides, Rarities and Remixes",
+     "title": "On The Wings Of Love",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Queen of My Heart (Radio Edit).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "World of Our Own",
+     "title": "Queen of My Heart",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Reason For Living.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Queen of My Heart",
+     "title": "Reason for Living",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Safe.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Gravity",
+     "title": "Safe",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - That's Life.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "…Allow Us to Be Frank",
+     "title": "That's Life",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - To Be Loved.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "World of Our Own",
+     "title": "To Be Loved",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Try Again.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Westlife",
+     "title": "Try Again",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Until The End Of Time.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Swear It Again EP",
+     "title": "Until the End of Time",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Uptown Girl (Live at the O2).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Greatest Hits",
+     "title": "Uptown Girl (live at the O2)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - What About Now (Live at the O2).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Greatest Hits",
+     "title": "What About Now (live From the O2)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Written In The Stars.flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "Unbreakable: The Greatest Hits, Volume 1",
+     "title": "Written in the Stars",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - You Are So Beautiful (To Me).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "The Love Album",
+     "title": "You Are So Beautiful (to Me)",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 不归路.flac",
+     "format": "flac",
+     "artist": "迪克牛仔",
+     "album": "我想你了",
+     "title": "不归路",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 热情的沙漠 (Live).flac",
+     "format": "flac",
+     "artist": "迪克牛仔",
+     "album": "百万全纪录",
+     "title": "热情的沙漠",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 我不难过.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "未完成",
+     "title": "我不难过",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 一天.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "一天",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 你.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "在路上……",
+     "title": "你",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 出离.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "出离",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 夏日的风.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "夏日的风",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 家.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "爱如少年",
+     "title": "家",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 小鱼的理想.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "每一刻都是崭新的",
+     "title": "小鱼的理想",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 平淡.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "平淡",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 彩云之巅.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "爱如少年",
+     "title": "彩云之巅",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 心愿.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "心愿",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 每一刻都是崭新的.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "每一刻都是崭新的",
+     "title": "每一刻都是崭新的",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 灵岩.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "灵岩",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 灿烂.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "灿烂",
+     "title": "灿烂",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 爱情.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "爱情",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 空谷幽兰.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "空谷幽兰",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 第三极.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "第三极",
+     "title": "第三极",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 路的尽头.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "在别处",
+     "title": "路的尽头",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 逍遥行.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻",
+     "title": "逍遥行",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 那里.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "在路上……",
+     "title": "那里",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍-生活不止眼前的苟且.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "生活不止眼前的苟且",
+     "title": "生活不止眼前的苟且",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-我们这里还有鱼.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "魔霆痴狂",
+     "title": "我们这里还有鱼",
+     "missing": [
+      "genre",
+      "cover"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T1b",
+   "title": "封面补查：CAA 网络错误重试",
+   "count": 5,
+   "blocking": "cover",
+   "how": "P3 取图时是网络错误（4 首 SSL EOF + 1 首 502），不是无图；重试一次即可。",
+   "tracks": [
+    {
+     "path": "Linkin Park/Linkin Park - Leave out All the Rest (Live).flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "Leave Out All the Rest disc2",
+     "title": "Leave out All the Rest",
+     "missing": [
+      "cover"
+     ],
+     "reason": "CAA: URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>"
+    },
+    {
+     "path": "许巍/许巍 - 完美生活.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "完美生活",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "reason": "CAA: URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+    },
+    {
+     "path": "许巍/许巍 - 时光.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "时光",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "reason": "CAA: URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+    },
+    {
+     "path": "许巍/许巍 - 漫步.flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "时光·漫步",
+     "title": "漫步",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "reason": "CAA: URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+    },
+    {
+     "path": "许巍/许巍 - 蓝莲花.flac",
+     "format": "flac",
+     "artist": "(2002)许巍",
+     "album": "时光·漫步",
+     "title": "蓝莲花",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "reason": "CAA: URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of "
+    }
+   ]
+  },
+  {
+   "id": "T2",
+   "title": "封面：iTunes 低置信候选，人工过目",
+   "count": 33,
+   "blocking": "cover",
+   "how": "P3 已下载候选图（itunesFile）；out/p4/confirmed.json 定为「低置信本轮不写」。做并排预览页人工勾选：确认的写入、未确认保持现状。",
+   "tracks": [
+    {
+     "path": "Avril Lavigne/2004.-.Nobody's.Home.(CD.Single).[82876.66364.2.UK]/01. Nobody's Home.flac",
+     "format": "flac",
+     "artist": "Avril Lavigne",
+     "album": "Nobody's Home",
+     "title": "Nobody's Home",
+     "missing": [
+      "cover"
+     ],
+     "itunesMatched": "Nobody's Home - Single — Avril Lavigne",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/c9671c33d84a.jpg"
+    },
+    {
+     "path": "Avril Lavigne/2004.-.Nobody's.Home.(CD.Single).[82876.66364.2.UK]/02. Nobody's Home (Live Acoustic).flac",
+     "format": "flac",
+     "artist": "Avril Lavigne",
+     "album": "Nobody's Home",
+     "title": "Nobody's Home (Live Acoustic)",
+     "missing": [
+      "cover"
+     ],
+     "itunesMatched": "Nobody's Home - Single — Avril Lavigne",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/c9671c33d84a.jpg"
+    },
+    {
+     "path": "Avril Lavigne/2004.-.Nobody's.Home.(promo.CD).[82876.65620.2.UK]/01. Nobody's Home.flac",
+     "format": "flac",
+     "artist": "Avril Lavigne",
+     "album": "Nobody's Home",
+     "title": "Nobody's Home",
+     "missing": [
+      "cover"
+     ],
+     "itunesMatched": "Nobody's Home - Single — Avril Lavigne",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/c9671c33d84a.jpg"
+    },
+    {
+     "path": "Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3",
+     "format": "mp3",
+     "artist": "狼戈",
+     "album": "苹果香",
+     "title": "苹果香(DJ默涵版)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "苹果香 - EP — 狼戈",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/4920e1356f06.jpg"
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Da Funk.flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "title": "Da Funk",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "Musique, Vol. 1 (1993-2005) — Daft Punk",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/2e946150f658.jpg"
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Something About Us (Love Theme From Interstella 5555 Love Theme from Interstella 5555).flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "title": "Something About Us",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "Musique, Vol. 1 (1993-2005) — Daft Punk",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/2e946150f658.jpg"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac",
+     "format": "flac",
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "title": "021. Pink Floyd - Time",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "Guitar Solos — Various Artists",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/8bbb14519176.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Hey jude.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Hey jude",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Silent all these years.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Silent all these years",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Someone.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Someone",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Sometomes love just ain't enough.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Sometomes love just ain't enough",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - That I Would Be Good.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "That I Would Be Good",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Up2U.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Up2U",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - Venus.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "Venus",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 原来你什么都不要.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "原来你什么都不要",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 天空.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "天空",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 就是这样.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "就是这样",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 橄榄树.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "橄榄树",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "孙燕姿/孙燕姿 - 没时间.flac",
+     "format": "flac",
+     "artist": "孙燕姿",
+     "album": "自选集",
+     "title": "没时间",
+     "missing": [
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "自選集 — 孫燕姿",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/cd20a5fac0ce.jpg"
+    },
+    {
+     "path": "许巍/许巍 - 世外桃源 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "title": "8 Shi wai tao yuan MMM CD",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "此时此刻演唱会 LIVE纪录辑 (Live) — 許巍",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/1f4a24a422f0.jpg"
+    },
+    {
+     "path": "许巍/许巍 - 在别处 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "title": "3 Zai bie chu MMM CD",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "此时此刻演唱会 LIVE纪录辑 (Live) — 許巍",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/1f4a24a422f0.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-Your_Song(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "Your Song(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-不是定理.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站（YH）",
+     "title": "不是定理",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "Reborn 演唱會 北京站 — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/6eb0ce8a8b12.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-够了没有(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "够了没有(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-对付我.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "对付我",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-异想天开.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "异想天开",
+     "title": "异想天开",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "異想天開 - Single — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/a400cac3192e.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-漫漫人生路-(电影《决战食神》宣传主题曲)-钟镇涛.flac",
+     "format": "flac",
+     "artist": "钟镇涛&谢霆锋",
+     "album": "漫漫人生路",
+     "title": "漫漫人生路-(电影《决战食神》宣传主题曲)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "漫漫人生路 (電影《決戰食神》宣傳主題曲) - Single — 鍾鎮濤 & 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/9a7562afee26.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-潜龙勿用.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站",
+     "title": "潜龙勿用",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "Reborn 演唱會 北京站 — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/c1c06956aa53.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-玉蝴蝶.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "玉蝴蝶",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-等(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "等(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-继续唱(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "继续唱(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "新城主力唱好霆鋒弦燒音樂 Live — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/7ec7e22d2244.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-让我们走下去(电影《一生一世》主题曲)-容祖儿.flac",
+     "format": "flac",
+     "artist": "容祖儿&谢霆锋",
+     "album": "让我们走下去",
+     "title": "让我们走下去(电影《一生一世》主题曲)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "讓我們走下去 (獨白版) [“一生一世”主題曲] [feat. 謝霆鋒] - Single — 容祖兒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/099161f86440.jpg"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-香水.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "英皇钢琴热恋系列-谢霆锋",
+     "title": "香水",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ],
+     "itunesMatched": "英皇鋼琴熱戀系列: 謝霆鋒 (純音樂) — 謝霆鋒",
+     "itunesFile": "/Users/chenyang/source/music/out/p3/covers/itunes/d00bbb462083.jpg"
+    }
+   ]
+  },
+  {
+   "id": "T3a",
+   "title": "缺年份/曲序：A 组在指纹候选里找不到同名 release-group",
+   "count": 45,
+   "blocking": "year/trackNumber",
+   "how": "有专辑标签，但专辑名多为 live/精选合集，指纹候选里找不到同名 release-group → 无 year/track 建议。默认留空；要补只能人工（L3）。",
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "All I Have To Give",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "I'll Never Break Your Heart",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac",
+     "format": "flac",
+     "artist": "游戏原声",
+     "album": "CS音乐 (CS Movies Cool)",
+     "title": "if you want it to be good girl",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "More Than That",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "Quit Playing Games",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "Shape Of My Heart",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "title": "The Call",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "毛毛虫英文歌",
+     "title": "This Is Us",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac",
+     "format": "flac",
+     "artist": "公主日记",
+     "album": "公主的日记",
+     "title": "What Makes You Different",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Cooper PlayList/韩红 - 天路.mp3",
+     "format": "mp3",
+     "artist": "韩红",
+     "album": "情倾新西藏",
+     "title": "天路",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Da Funk.flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "title": "Da Funk",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Something About Us (Love Theme From Interstella 5555 Love Theme from Interstella 5555).flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "title": "Something About Us",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - The Game Has Changed.flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "创：战纪 电影原声带",
+     "title": "The Game Has Changed",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Blackout.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "FIFA 11",
+     "title": "Black Out",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Breaking the Habit.flac",
+     "format": "flac",
+     "artist": "日韩游戏",
+     "album": "劲舞团歌曲5",
+     "title": "breaking the habit",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Crawling.flac",
+     "format": "flac",
+     "artist": "Linkin Park",
+     "album": "linkin park林肯公园《精选》",
+     "title": "crawling",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac",
+     "format": "flac",
+     "artist": "Various Artists",
+     "album": "RollingStone The 500 Greatest Songs Of All Time.",
+     "title": "Pink Floyd - Another Brick In The Wall Part 2",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "Oakland Colliseum 9-5-77",
+     "title": "Pigs (Three Different Ones)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac",
+     "format": "flac",
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "title": "021. Pink Floyd - Time",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Us And Them.flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "月之背影",
+     "title": "Us And Them",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "title": "Come Fly With Me",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac",
+     "format": "flac",
+     "artist": "Westlife",
+     "album": "磨坊高品质音乐论坛-MOOFEEL.COM",
+     "title": "Flying Without Wings (Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Miss You Nights.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "真爱无敌",
+     "title": "Miss You Nights",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "音乐天堂 世界上最动听的歌",
+     "title": "Seasons In The Sun",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - That's What It's All About.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "1999-2003非专辑发行歌曲全集",
+     "title": "That’s What It’s All About",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - The Rose.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "Magic Ballads",
+     "title": "The Rose",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "title": "What Makes a Man",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - You Make Me Feel.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "title": "You Make Me Feel",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 当 (Live).flac",
+     "format": "flac",
+     "artist": "动力火车",
+     "album": "我是歌手第二季 第9期",
+     "title": "当",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "动力火车/迪克牛仔、动力火车 - 一样的月光.flac",
+     "format": "flac",
+     "artist": "迪克牛仔",
+     "album": "国语真经典",
+     "title": "一样的月光",
+     "missing": [
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 星空 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "一时",
+     "title": "星空",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-只要为你活一天.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "全纪录 武侠经典主题曲",
+     "title": "只要为你活一天",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-因为爱所以爱.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "title": "因为爱所以爱",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-我存在.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "回甘(独唱版)",
+     "title": "我存在",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-无声仿有声.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "广告送饭",
+     "title": "无声仿有声",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "title": "爱后余生",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-玉蝴蝶.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "玉蝴蝶",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-穿越火线.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "穿越火线",
+     "title": "穿越火线-(游戏《穿越火线》同名主题曲)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-罪人.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "title": "罪人",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-要我怎么忘了他.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "title": "要我怎么忘了他",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-让我们走下去(电影《一生一世》主题曲)-容祖儿.flac",
+     "format": "flac",
+     "artist": "容祖儿&谢霆锋",
+     "album": "让我们走下去",
+     "title": "让我们走下去(电影《一生一世》主题曲)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谢谢你的爱.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "20Twenty Best Selection（YH）",
+     "title": "谢谢你的爱1999",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谢谢你的爱1999.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "国语专辑",
+     "title": "谢谢你的爱1999",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-非走不可-谢霆锋.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "爱你想你 2030",
+     "title": "非走不可",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-香水.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "英皇钢琴热恋系列-谢霆锋",
+     "title": "香水",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T3b",
+   "title": "完全无标签的 14 首（MISS，无候选）",
+   "count": 14,
+   "blocking": "title/artist/album/year/trackNumber/genre/cover",
+   "how": "许巍 7 + 动力火车 7。AcoustID 有指纹分但没关联到 MusicBrainz recording → 6 项全空、也没有专辑可查封面。只能人工（L3）；不做则保持现状。",
+   "tracks": [
+    {
+     "path": "动力火车/动力火车 - happy by your side (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 不甘心不放手 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 你怎么舍得我难过 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 动力火车.flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 单程车票 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 地老地老地老天荒天荒 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 无情的情书 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 南无观世音菩萨.flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 喜悦 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 喝茶去 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 故事 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 童话梦.flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 逍遥行 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 那一年 (Live).flac",
+     "format": "flac",
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T3c",
+   "title": "缺字段：其余零星个案",
+   "count": 28,
+   "blocking": "mixed",
+   "how": "逐个看 missing 字段：22 首缺 year+track（专辑名匹配不上同名 release-group）、4 首仅缺曲序、1 首仅缺年份（Owl City《03. Shooting Star》）、1 首缺 title+artist（Linkin Park《Roads Untraveled 混音版》，L1 判不符）。默认留空；人工可补。",
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac",
+     "format": "flac",
+     "artist": "Backstreet Boys",
+     "album": "1999 Calendar",
+     "title": "Missing You",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Cooper PlayList/Roary - Reach.mp3",
+     "format": "mp3",
+     "artist": "Roary",
+     "album": "Reach",
+     "title": "Reach",
+     "missing": [
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3",
+     "format": "mp3",
+     "artist": "狼戈",
+     "album": "苹果香",
+     "title": "苹果香(DJ默涵版)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Daft Punk/Daft Punk - One More Time (Short Radio Edit).flac",
+     "format": "flac",
+     "artist": "Daft Punk",
+     "album": "Discovery",
+     "title": "One More Time",
+     "missing": [
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "Linkin Park/Linkin Park、Bun B - Roads Untraveled - 混音版.flac",
+     "format": "flac",
+     "album": "Recharged",
+     "missing": [
+      "title",
+      "artist",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Owl City/2014-The Best of Owl City/03. Shooting Star.mp3",
+     "format": "mp3",
+     "artist": "Owl City",
+     "album": "The Best of Owl City",
+     "title": "Shooting Star",
+     "missing": [
+      "year",
+      "genre"
+     ]
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Money (Remaster)).flac",
+     "format": "flac",
+     "artist": "Pink Floyd",
+     "album": "The Dark Side Of The Moon [2011 - Remaster] (2011 - Remaster)",
+     "title": "Money",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Everyboody Knows.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "Swear It Again",
+     "title": "Everyboody Knows",
+     "missing": [
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Let's Make Tonight Special.flac",
+     "format": "flac",
+     "artist": "WestLife",
+     "album": "Swear It Again",
+     "title": "Let's Make Tonight Special",
+     "missing": [
+      "trackNumber",
+      "genre"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - Opening.flac",
+     "format": "flac",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "title": "Opening",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 我不知道 (Live).flac",
+     "format": "flac",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "title": "我不知道",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac",
+     "format": "flac",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "title": "除了爱你还能爱谁",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 世外桃源 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "title": "8 Shi wai tao yuan MMM CD",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 两天 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "留声十年 绝版青春许巍北京演唱会",
+     "title": "两天",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "许巍/许巍 - 在别处 (Live).flac",
+     "format": "flac",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "title": "3 Zai bie chu MMM CD",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-Your_Song(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "Your Song(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-不是定理.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站（YH）",
+     "title": "不是定理",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-够了没有(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "够了没有(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-对付我.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "对付我",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-异想天开.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "异想天开",
+     "title": "异想天开",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-怯-容祖儿.flac",
+     "format": "flac",
+     "artist": "容祖儿",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "怯",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+     "format": "flac",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "恋爱在过天(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-漫漫人生路-(电影《决战食神》宣传主题曲)-钟镇涛.flac",
+     "format": "flac",
+     "artist": "钟镇涛&谢霆锋",
+     "album": "漫漫人生路",
+     "title": "漫漫人生路-(电影《决战食神》宣传主题曲)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-潜龙勿用.flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站",
+     "title": "潜龙勿用",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac",
+     "format": "flac",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "神奇两女侠(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-等(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "等(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-继续唱(Live).flac",
+     "format": "flac",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "title": "继续唱(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac",
+     "format": "flac",
+     "artist": "王杰&谢霆锋",
+     "album": "英皇三周年慈善演唱会",
+     "title": "谁明浪子心&玉蝴蝶(Live)",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre",
+      "cover"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "T4",
+   "title": "口径差：year 写在 TXXX:Year（文件里有、播放器读不到）",
+   "count": 8,
+   "blocking": "player-parser",
+   "how": "设备实测（2026-12-28 22:05）：随身听对 A 原样（仅 TXXX:Year）显示「年代未知」，B（+TYER）与 C（TYER+ID3v1）都显示 2009 → 只认标准 TYER。选定写回 TYER（8 首）：新增 TYER（UTF-16，同 P4）；TXXX:Year/TXXX:Genre/其他帧/ID3v1 原样保留；2 首原 v2.4（When Can I See You Again、Try Everything）按 P4 同款 update_to_v23() 转 v2.3；2 首仍缺曲序不猜。MusicPlayer 的 ID3Reader 已读 TYER（ID3Reader.swift:99），不必改播放器。",
+   "tracks": [
+    {
+     "path": "Cooper PlayList/Lipps, Inc. - All night dancing.mp3",
+     "format": "mp3",
+     "artist": "Lipps Inc.",
+     "album": "Mouth to Mouth",
+     "title": "All Night Dancing",
+     "missing": [
+      "year"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Lipps, Inc. - Funkytown.mp3",
+     "format": "mp3",
+     "artist": "Lipps Inc.",
+     "album": "Mouth to Mouth",
+     "title": "Funkytown",
+     "missing": [
+      "year"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Owl City - Fireflies.mp3",
+     "format": "mp3",
+     "artist": "Owl City",
+     "album": "Ocean Eyes",
+     "title": "Fireflies",
+     "missing": [
+      "year",
+      "genre"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Owl City - Unbelievable (feat. Hanson).mp3",
+     "format": "mp3",
+     "artist": "Owl City",
+     "album": "Mobile Orchestra",
+     "title": "Unbelievable (feat. Hanson)",
+     "missing": [
+      "year"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Owl City - When Can I See You Again.mp3",
+     "format": "mp3",
+     "artist": "Owl City",
+     "album": "Wreck-It Ralph",
+     "title": "When Can I See You Again?",
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Shakira - Try Everything.mp3",
+     "format": "mp3",
+     "artist": "Shakira",
+     "album": "Zootopia (Original Motion Picture Soundtrack)",
+     "title": "Try Everything",
+     "missing": [
+      "year",
+      "trackNumber",
+      "genre"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Shakira - Zoo (From  Zootopia 2).mp3",
+     "format": "mp3",
+     "artist": "Shakira",
+     "album": "Zootopia 2 (Original Motion Picture Soundtrack)",
+     "title": "Zoo (From Zootopia 2)",
+     "missing": [
+      "year"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    },
+    {
+     "path": "Cooper PlayList/Tones And I - Dance Monkey.mp3",
+     "format": "mp3",
+     "artist": "Tones And I",
+     "album": "Dance Monkey",
+     "title": "Dance Monkey",
+     "missing": [
+      "year"
+     ],
+     "note": "year 存在 ID3v2.3 的 TXXX:Year 帧（非标准 TYER），播放器 ID3Reader 不读 TXXX"
+    }
+   ]
+  }
+ ],
+ "outOfScope": {
+  "note": "按既定决定不自动修（docs/plans/2026-12-27-initial-decisions.md、docs/research/2026-12-27-p2-full-match.md）",
+  "lyricsMissing": {
+   "count": 1272,
+   "why": "本轮不联网补歌词，另议；全库仅 174 首有同名 .lrc"
+  },
+  "genreMissing": {
+   "count": 927,
+   "why": "p2 定「按既定策略留空（不硬凑）」；P4 写入字段清单里没有 genre"
+  },
+  "onlyLyricsOrGenre": 1145,
+  "coverNoImage": {
+   "count": 89,
+   "breakdown": {
+    "itunesNoReliableMatch": 63,
+    "caa404": 26
+   },
+   "why": "查过确实无图（多为非正式合集/论坛资源）；其中 46 首还缺字段（已进 T3 任务），43 首仅缺封面（无任务）"
+  },
+  "cleanTrack": 1
+ }
+}
