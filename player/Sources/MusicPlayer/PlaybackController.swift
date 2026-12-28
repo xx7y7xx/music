@@ -42,12 +42,26 @@ final class PlaybackController: ObservableObject {
     }
     @Published private(set) var currentTime: TimeInterval = 0
     @Published private(set) var duration: TimeInterval = 0
-    @Published var volume: Double = 0.7 {
+    /// 默认音量：初始值与静音恢复共用同一个常量。
+    static let defaultVolume: Double = 0.7
+
+    @Published var volume: Double = PlaybackController.defaultVolume {
         didSet {
             engine.volume = Float(volume)
             UserDefaults.standard.set(volume, forKey: PlayerDefaults.volume)
+            // 静音联动：音量 > 0 记下可恢复的音量并解除静音；拖到 0 视为静音。
+            if volume > 0 {
+                volumeBeforeMute = volume
+                if isMuted { isMuted = false }
+            } else if !isMuted {
+                isMuted = true
+            }
         }
     }
+    /// 静音（= 音量调到 0）；M 再按回到 `volumeBeforeMute`。
+    @Published private(set) var isMuted = false
+    /// 最近一次非零音量；不持久化，初值与初始化见 `init()`。
+    private var volumeBeforeMute: Double = PlaybackController.defaultVolume
     @Published private(set) var repeatMode: RepeatMode = .off
     @Published private(set) var isShuffled = false
     @Published private(set) var errorMessage: String?
@@ -58,6 +72,12 @@ final class PlaybackController: ObservableObject {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: PlayerDefaults.volume) != nil {
             volume = min(1, max(0, defaults.double(forKey: PlayerDefaults.volume)))
+        }
+        // 静音状态不持久化：按保存的音量还原；上次静音退出（volume == 0）时，M 恢复到默认音量。
+        if volume > 0 {
+            volumeBeforeMute = volume
+        } else {
+            isMuted = true
         }
         if let raw = defaults.string(forKey: PlayerDefaults.repeatMode), let mode = RepeatMode(rawValue: raw) {
             repeatMode = mode
@@ -194,6 +214,23 @@ final class PlaybackController: ObservableObject {
         if !editing {
             seek(to: currentTime)
         }
+    }
+
+    /// 相对跳转（快退 / 快进），复用 `seek(to:)` 的边界夹取、续播保存与 Now Playing 刷新。
+    func seek(by delta: TimeInterval) {
+        guard currentTrack != nil else { return }
+        seek(to: currentTime + delta)
+    }
+
+    /// 音量步进（±0.05）：夹在 [0, 1]，保留两位小数避免浮点累积误差。
+    func stepVolume(by delta: Double) {
+        let stepped = min(1, max(0, volume + delta))
+        volume = (stepped * 100).rounded() / 100
+    }
+
+    /// 静音 / 恢复：把音量调到 0（didSet 记下可恢复的音量并置 isMuted）；再按回到静音前的音量。
+    func toggleMute() {
+        volume = volume > 0 ? 0 : volumeBeforeMute
     }
 
     // MARK: 模式

@@ -43,7 +43,7 @@ struct PlayerBarView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(player.currentTrack == nil)
-                    .help("播放 / 暂停")
+                    .help("播放 / 暂停（空格）")
 
                     Button { player.next() } label: {
                         Image(systemName: "forward.end.fill").font(.system(size: 15))

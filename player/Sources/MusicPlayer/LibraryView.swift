@@ -71,6 +71,7 @@ struct LibraryView: View {
             }
         }
         .background(Color(nsColor: .windowBackgroundColor))
+        .onKeyboardShortcuts(state: state)
     }
 
     private func openImmersive() {
