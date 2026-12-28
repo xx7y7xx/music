@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import PlayerCore
 
-/// 沉浸播放页（覆盖整个窗口）：封面从播放条飞入、封面主色模糊背景、曲目信息、歌词区（下一步接入）、底部控制。
+/// 沉浸播放页（覆盖整个窗口）：封面从播放条飞入、封面主色模糊背景、曲目信息、歌词面板（LyricsPanelView）、底部控制。
 struct ImmersivePlayerView: View {
     @ObservedObject var state: AppState
     @ObservedObject var player: PlaybackController
@@ -126,7 +126,10 @@ struct ImmersivePlayerView: View {
                     rootURL: state.index.map { URL(fileURLWithPath: $0.rootPath, isDirectory: true) },
                     player: player
                 )
+                // 宽窗口时歌词不要无限拉宽、整组居中（M7 视觉打磨）。
+                .frame(maxWidth: 620)
             }
+            .frame(maxWidth: 1040, alignment: .center)
             .padding(.horizontal, 64)
             .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

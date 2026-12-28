@@ -131,4 +131,26 @@ struct RealLibraryTests {
         #expect(!lines.map(\.text).joined().contains("\u{FFFD}"))
         print("[real-library] lyrics cooper lines=\(lines.count) first=\(lines.first?.text ?? "")")
     }
+
+    /// 实盘 MP3 时长：扫描阶段（AudioToolbox 探测）就能拿到时长，不再依赖播放后才补。
+    @Test func mp3DurationsAreFilledDuringScan() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let index = try LibraryScanner(rootURL: URL(fileURLWithPath: path)).scan()
+        let mp3 = index.tracks.filter { $0.format == .mp3 }
+        let missing = mp3.filter { ($0.duration ?? 0) <= 0 }
+        print("[real-library] mp3=\(mp3.count) withDuration=\(mp3.count - missing.count) missing=\(missing.count)")
+        #expect(mp3.count > 0)
+        #expect(missing.isEmpty)
+
+        let fireflies = index.tracks.first { $0.relativePath == "Cooper PlayList/Owl City - Fireflies.mp3" }
+        #expect(fireflies != nil)
+        if let fireflies {
+            #expect(abs((fireflies.duration ?? 0) - 229.49) < 1.0)
+        }
+        let tryEverything = index.tracks.first { $0.relativePath == "Cooper PlayList/Shakira - Try Everything.mp3" }
+        #expect(tryEverything != nil)
+        if let tryEverything {
+            #expect(abs((tryEverything.duration ?? 0) - 196.75) < 1.0)
+        }
+    }
 }

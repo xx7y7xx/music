@@ -18,8 +18,15 @@ public struct RawAudioMetadata: Equatable, Sendable {
 public enum AudioMetadataReader {
     public static func read(url: URL, format: MediaFormat) -> RawAudioMetadata {
         switch format {
-        case .flac: return FlacMetadataReader.read(url: url)
-        case .mp3: return ID3Reader.read(url: url)
+        case .flac:
+            return FlacMetadataReader.read(url: url)
+        case .mp3:
+            var meta = ID3Reader.read(url: url)
+            // MP3 的 ID3 标签不含时长：扫描阶段用 AudioToolbox 只读头部补上（M7），列表不再显示「–:–」。
+            if meta.duration == nil {
+                meta.duration = AudioDurationProbe.estimatedDuration(url: url)
+            }
+            return meta
         }
     }
 }

@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-**骨架阶段**：仅有目录结构、配置与 CLI 占位入口，业务逻辑尚未实现。
+**CLI 骨架阶段**：仅有目录结构、配置与 CLI 占位入口，业务逻辑尚未实现。另有独立的 **macOS 播放器 `MusicPlayer.app`**（SwiftUI + AVFoundation，只读播放 U 盘曲库，见下文「macOS 播放器」）。
 
 ## 要解决的问题
 
@@ -60,6 +60,42 @@ npm run typecheck
 npm run cli -- --help
 npm run build
 ```
+
+## macOS 播放器（MusicPlayer.app）
+
+原生 SwiftUI + AVFoundation 的只读曲库播放器，直接播放 U 盘里的 FLAC / MP3（源码在 `player/`，与 TS CLI 互不依赖）。方案、决策与终验清单见 [`docs/plans/2026-12-27-player.md`](./docs/plans/2026-12-27-player.md)，Swift 工具链坑点见 [`docs/toolchain.md`](./docs/toolchain.md)。
+
+### 功能
+
+- **曲库浏览**：侧栏目录树 + 专辑 / 艺术家卡片网格 + 曲目列表；全曲库搜索；「只看有问题的曲目」筛选。
+- **问题可见性（合并口径）**：问题 = 待补项（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；曲目行角标 + 目录卡片「缺 N」+ 侧栏底部胶囊 → 问题面板（按类别计数、可定位到曲目）。
+- **播放**：FLAC / MP3（含「ID3v2 标签 + fLaC」拼接文件）；进度 / 音量 / 随机 / 列表循环 / 单曲循环；队列为所在目录自然顺序。
+- **封面**：同目录 jpg → 内嵌封面 → 渐变占位；`~/Library/Caches/MusicPlayer/covers/` 缓存内嵌封面缩略图。
+- **沉浸播放页**：大封面 + 主色模糊背景 + 歌词面板；`Esc` 或「返回」退出。
+- **歌词**：同名 `.lrc`（UTF-8 / UTF-16 / GBK-GB18030 探测）；逐行高亮 + 自动滚动居中 + 点击跳转；「暂无歌词 / 歌词无法读取（带原因）/ 无时间轴」分开提示。
+- **系统集成**：媒体键 + 控制中心「正在播放」（封面 / 标题 / 歌手 / 专辑）；Dock 右键菜单（播放暂停 / 上一首 / 下一首）；U 盘拔出暂停并显示空状态，重新插入自动重扫并回到原目录。
+- **状态记忆**：曲库路径、音量、随机 / 循环模式、上次目录、上次曲目与秒数（恢复时保持暂停）；窗口尺寸由系统记住。
+
+### 构建与运行
+
+```sh
+npm run app:test      # PlayerCore 单测（Swift Testing；脚本会按需传入 CLT 的 Testing.framework 路径）
+npm run app:build     # release 构建 → 组装 dist/MusicPlayer.app → ad-hoc 签名
+npm run app:open      # 打开 dist/MusicPlayer.app
+```
+
+需要 Xcode Command Line Tools（`swift`）；不需要完整 Xcode，无第三方依赖。把 `dist/MusicPlayer.app` 拖进「应用程序」即可。应用图标由 `scripts/make-icon.swift` 绘制后生成 `player/Resources/AppIcon.icns`。
+
+### 数据与边界
+
+| 数据 | 位置 |
+|---|---|
+| 曲库索引缓存、内嵌封面缩略图（可再生，删掉会自动重建） | `~/Library/Caches/MusicPlayer/` |
+| 偏好与续播（不可再生） | `~/Library/Preferences/io.github.xx7y7xx.music.player.plist`（UserDefaults） |
+
+- **对 U 盘只读**：不写标签、不改文件名与目录结构、不联网补封面 / 歌词。
+- 不处理整轨 APE + `.cue`；不做歌单编辑、EQ、AirPlay、多窗口、桌面歌词。
+- 启动时扫描曲库：首次读文件头 + 探测 MP3 时长约十几秒（依 U 盘速度），之后走缓存只重读新增 / 变化文件；要强制重扫可在侧栏「…」菜单点「重新扫描」或删除缓存目录。
 
 ## 不做的事
 

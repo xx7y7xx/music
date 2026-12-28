@@ -3,7 +3,8 @@ import CryptoKit
 
 /// 索引缓存：`~/Library/Caches/MusicPlayer/index-<曲库路径哈希>.json`（可再生的派生数据）。
 public final class IndexCacheStore {
-    public static let schemaVersion = 1
+    /// 2：Track.duration 开始为 MP3 补齐（AudioToolbox 探测）——旧缓存自动失效，重读一次。
+    public static let schemaVersion = 2
 
     public let directoryURL: URL
 
