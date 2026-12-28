@@ -140,3 +140,33 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 - 原始文件只读（scan/match/report 阶段不写盘）；只有用户确认 dry-run 报告后的 apply 才写。
 - 显式失败，不兜底：缺 `exiftool`/`fpcalc`/网络不可达/匹配不唯一 → 报错停住，不静默跳过。
 - 播放器只读、不写 U 盘；写入后须在播放器「…」菜单「重新扫描」再核对数字。
+
+## 9. T1 / T1b 执行结果（2026-12-28 深夜，已完成）
+
+**流程**：`out/p5/cover_query.py`（MusicBrainz→CAA→iTunes 查询）→ `cover_verify.py`（独立参考核对：Deezer 封面 + Web 图片搜索）→ 用户确认「全部」→ `cover_apply.py` dry-run → 用户终端 `--apply` → 播放器重扫复验。
+
+- **候选**：T1 143 首 → 60 组（(主艺人, 专辑) 归一化去重）；有候选 48 组 / 130 首（iTunes exact 32 · contains 8、CAA exact 2、Deezer exact 5 · contains 1），无候选 12 组 / 13 首。T1b 2 组 / 5 首 → CAA 重试拿到图（2 组）。
+- **核对**：48 组 verified（自动逐像素比对 + 参考源选错/版本差时的逐张目视 + Web 图片），2 组 no_ref（许巍《生活不止眼前的苟且》、Westlife《B-Sides, Rarities and Remixes》）。用户选「全部」（50 组 / 135 首）。
+- **写入**：`cover_apply.py --apply` → **ok 134 / fail 0**（134 首 FLAC 全部 rewrite 模式，文件总增 10.56 MB；PICTURE=1·字节 md5=封面·type Front·mime/宽高 + STREAMINFO `md5_signature` 前后一致 134/134；许巍《第三极》sig=0 另做 ffmpeg PCM MD5 一致）。
+- **跳过 1 首**：`Linkin Park/Linkin Park - Leave out All the Rest (Live).flac`——ID3v2 前缀的「拼接 FLAC」，P4 的 FLAC 写入器不支持，未写封面（另议）。
+- **回滚**：写前原始 metadata 区快照在 `out/p5/cover_apply_snapshot/`（`--rollback` 可回滚）；逐首记录 `out/p5/cover_apply.jsonl`。
+- **用户复验**：MusicPlayer 重扫后**缺封面 284 → 150** ✓（150 = T2 33 + 无图 89 + T3b 无标签 14 + T1 无候选 13 + 跳过 1）。
+- **新数据源**：Deezer（用户 2026-12-28 批准）：既作候选源（补 T1 无候选组 6 组）也作核对参考源。注意本机出口 IP 下 Deezer 艺人名会本地化成日文（如 ピンク・フロイド），匹配以「专辑标题 + 搜索排位」为主。
+- **剩余（未做）**：T2 33 首（P3 的 iTunes 低置信候选尚未处理）；无图 89 首可考虑用 Deezer 再查一轮；T1 无候选 13 首；1 首 ID3v2 前缀 FLAC；T3a/T3b/T3c 87 首默认留空；歌词/流派仍属范围外。
+
+## 10. T2 执行结果（2026-12-29 凌晨，已完成）
+
+**对象**：P3 阶段把 iTunes 封面标为「低置信、本轮不写」的 33 首（13 组），候选图已在 `out/p3/covers/itunes/`。
+
+**流程**：`out/p5/t2_build.py`（按候选图分组 + 核对）→ 用户确认「开始」→ `out/p5/t2_apply.py` dry-run（+副本彩排）→ 用户终端 `--apply` → 播放器重扫复验。
+
+- **核对**（同 T1 口径：Deezer 参考逐像素 + Web 图片搜索/目视）：
+  - **12 组 / 32 首 verified**：Deezer 逐像素一致 4 组（Avril Lavigne《Nobody's Home》3 首、狼戈《苹果香》1、Daft Punk《Musique Vol 1》2、许巍《此时此刻演唱会 LIVE纪录辑》2）；Web 图/目视 6 组（孙燕姿《自选集》12、谢霆锋《新城主力唱好霆锋弦烧音乐 Live》6、Reborn 北京站 ×2 各 1、钟镇涛&谢霆锋《漫漫人生路》1、容祖儿&谢霆锋《让我们走下去》1）；补查 2 组（谢霆锋《异想天开》搜狐缩略图 mae 3.6、谢霆锋《英皇钢琴热恋系列》与百度百科/QQ/酷我曲目年份厂牌一致）。
+  - **1 组 / 1 首 rejected**：Various Artists《100 Greatest Rock Guitar Solos》——P3 配的是另一张合辑《Guitar Solos》的图，判无效、留空（另未找到真正对应的封面）。
+- **写入**：`t2_apply.py --apply` → **ok 32 / fail 0**（FLAC 31 首全部 rewrite + MP3 1 首 `Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3` 重建 ID3v2 块；文件总增 2.33 MB）。
+  - FLAC 校验（31/31）：PICTURE=1、字节 md5=封面、type=Front、mime/宽高正确、STREAMINFO `md5_signature` 前后一致。
+  - MP3 校验（1/1）：APIC=1 且 md5 一致、type=Front、mime OK、PCM MD5 前后相同、ID3v2 之后字节与 ID3v1 尾不变、其它帧文本不变（TIT2/TPE1/TALB/COMM）、保持 v2.3。
+  - 写前先在副本上彩排 1 首 MP3 + 1 首 FLAC 全过（彩排副本已清）。
+- **回滚**：写前原始元数据区快照在 `out/p5/t2_apply_snapshot/`（32 个，`--rollback` 可回滚）；逐首记录 `out/p5/t2_apply.jsonl`。
+- **用户复验**：MusicPlayer 重扫后**缺封面 150 → 118** ✓。
+- **剩余缺封面 118 首**：无图 89（P3 查过 CAA 404 / iTunes 无匹配，可考虑用 Deezer 再查一轮）+ T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1 + Various Artists 无效候选 1。
