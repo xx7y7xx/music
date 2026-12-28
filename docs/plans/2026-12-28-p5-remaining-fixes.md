@@ -170,3 +170,32 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 - **回滚**：写前原始元数据区快照在 `out/p5/t2_apply_snapshot/`（32 个，`--rollback` 可回滚）；逐首记录 `out/p5/t2_apply.jsonl`。
 - **用户复验**：MusicPlayer 重扫后**缺封面 150 → 118** ✓。
 - **剩余缺封面 118 首**：无图 89（P3 查过 CAA 404 / iTunes 无匹配，可考虑用 Deezer 再查一轮）+ T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1 + Various Artists 无效候选 1。
+
+## 11. 补充：无图 89 首用 Deezer 再查（2026-12-29 凌晨，已完成）
+
+**对象**：§9/§10 之后仍缺封面且 P3 查过「确实无图」的 89 首（取当前索引缓存缺封面 ∩ `out/p3/cover_map.json` src=none_no_image 的 90 首，去掉 1 首 T1b 已取图但写入时跳过的 ID3v2 前缀 FLAC）= 48 组（按 主艺人 + album 标签 归一化分组）。用户 2026-12-29 批准「无图那 89 首用 Deezer 再查一轮」。
+
+**查询（两轮）**：
+- 第 1 轮 `out/p5/deezer89_query.py`（复用 `cover_verify.deezer_lookup`：先 `artist:"x" album:"y"`，再 plain）→ 3 组；其中 **Avril Lavigne《I'm With You》错配**到 Red Hot Chili Peppers《I'm with You》（plain 模式标题精确不校验艺人）。
+- 第 2 轮 `out/p5/deezer89_pass2.py`：plain 模式要求标题精确且艺人相似；专辑标签去掉 `[] () （）【】` 修饰后归一重查 → 剔除错配 1 组，补回 Pink Floyd《The Dark Side Of The Moon [2011 - Remaster] (2011 - Remaster)》→ `The Dark Side of the Moon`（id 12114240）。自动结果 **3 组 / 8 首**。
+- 另 **2 组中文专辑名人工映射**（显式标注，不算自动匹配）：Daft Punk《创：战纪 电影原声带》→ `TRON: Legacy`（id 321108967，2010，Walt Disney，22 首，含 The Game Has Changed）；Pink Floyd《月之背影》→ `The Dark Side of the Moon`（QQ音乐/新浪资料《月之背影》即该专辑，1973 EMI；曲目 Us And Them）。
+
+**核对**（`out/p5/deezer89_build.py` 落盘 → `deezer89_candidates.json` / `deezer89_review.html`）：
+- Avril《My Happy Ending》：Deezer 单曲（UPC 828766309751）；Web 图（虎扑 600×600）与候选逐像素一致（mae 0.9, ham 0）。
+- Avril《Don't Tell Me》：Deezer 单曲（UPC 828766153750）；百度百科图同设计（色调偏深：mae 31.6 / ham 11）+ Salvos CD 实拍碟面红色 don't tell me 字样一致。
+- Pink Floyd《The Dark Side Of The Moon [2011 - Remaster]…》：与 T1 已核对的 Dark Side 组同一张 12114240（三棱镜+彩虹、无文字版）。
+- Daft Punk TRON: Legacy：与 Web 唱片实拍（VINYL EDITION 版）同设计（黑底蓝光 TRON LEGACY 标志）。Pink Floyd 月之背影：封面同 12114240。
+- 用户确认「开始，全要」（5 组 / 10 首）。
+
+**写入**（`out/p5/deezer89_apply.py`，agent 后台执行）→ **ok 10 / fail 0**（10 首 FLAC 全部 rewrite，共 279.4 MB，文件总增 350,631 字节；封面全部 500×500 JPEG：8 首 exact + 2 首 mapped）。
+- 校验（10/10）：PICTURE=1、字节 md5=封面、type=Front、mime/宽高正确、STREAMINFO `md5_signature` 前后一致；无 sig=0。
+- 回滚：`out/p5/deezer89_apply_snapshot/`（10 个，`--rollback` 可回滚）；逐首记录 `out/p5/deezer89_apply.jsonl`。
+- **用户复验**：MusicPlayer 重扫后**缺封面 118 → 108** ✓。
+
+**Deezer 也没有的 43 组 / 79 首**（改写 §10 末条）：
+- Deezer 无该艺人目录：许巍（只有灿烂/那一年/此时此刻现场/无尽光芒等，无《爱如少年》《在别处》《一时》）、谢霆锋（Deezer 艺人页 0 张专辑）、动力火车（无《LIVE暴风现场》）、Twins/容祖儿/王杰的演唱会。
+- 单曲封面 Deezer 没有、只有专辑版：Avril《Complicated》《Sk8er Boi》《I'm With You》（Deezer 只有《Let Go》封面，不配单曲）。
+- 非正式合集 / 论坛资源 / 游戏原声：BSB 精选集、Westlife iTunes Essentials / 音乐天堂 / 磨坊论坛、CS音乐、劲舞团、FIFA 11、Linkin Park 精选等。
+- 现场 / 盗版：Pink Floyd Oakland Colliseum 9-5-77、许巍留声十年、英皇三周年慈善演唱会等。
+
+**剩余缺封面 108 首**：Deezer 也没有的 79 + T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1 + Various Artists 无效候选 1。
