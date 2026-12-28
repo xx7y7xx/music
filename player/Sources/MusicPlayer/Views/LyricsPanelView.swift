@@ -13,6 +13,10 @@ struct LyricsPanelView: View {
     @State private var document: LyricsDocument?
     @State private var currentIndex: Int?
 
+    /// 每行歌词的最小行高（当前行 18.5pt 也会被它兜住），保证高亮切换时行高不抖动。
+    private let lyricMinHeight: CGFloat = 26
+    private let lyricSpacing: CGFloat = 14
+
     private var trackKey: String {
         "\(track.relativePath)|\(track.fileSize)|\(track.modifiedAt)"
     }
@@ -136,25 +140,43 @@ struct LyricsPanelView: View {
     // MARK: - 时间轴歌词
 
     private func timedList(_ lines: [LyricLine]) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                        lyricRow(line, index: index)
+        GeometryReader { geo in
+            ScrollViewReader { proxy in
+                // 首尾留出半屏空档：第一行和最后一行也能滚到视口正中（开头几秒不会再把当前行顶在 header 下方）。
+                let edgeSpacer = max(0, geo.size.height / 2 - lyricMinHeight / 2)
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: lyricSpacing) {
+                        Color.clear.frame(height: edgeSpacer)
+                        ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                            lyricRow(line, index: index)
+                        }
+                        Color.clear.frame(height: edgeSpacer)
                     }
+                    .padding(.trailing, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.vertical, 16)
-                .padding(.trailing, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .onChange(of: currentIndex) { _, index in
-                scroll(proxy, to: index, animated: true)
-            }
-            .onAppear {
-                // 首次出现时布局尚未完成，挪到下一个 runloop 再居中。
-                guard let index = currentIndex else { return }
-                DispatchQueue.main.async {
-                    scroll(proxy, to: index, animated: false)
+                // 上下渐隐遮罩：滚动区边缘不再硬裁切，视线自然聚到中线的当前行。
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .white, location: 0.14),
+                            .init(color: .white, location: 0.86),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .onChange(of: currentIndex) { _, index in
+                    scroll(proxy, to: index, animated: true)
+                }
+                .onAppear {
+                    // 首次出现时布局尚未完成，挪到下一个 runloop 再居中。
+                    guard let index = currentIndex else { return }
+                    DispatchQueue.main.async {
+                        scroll(proxy, to: index, animated: false)
+                    }
                 }
             }
         }
@@ -167,13 +189,13 @@ struct LyricsPanelView: View {
             if currentIndex != index { currentIndex = index }
         } label: {
             Text(line.text)
-                .font(.system(size: 15, weight: active ? .semibold : .regular))
-                .foregroundStyle(Color.white.opacity(active ? 0.96 : 0.42))
-                // 当前行放大到 1.0，其它行 0.93；固定字号 + scaleEffect 只做视觉缩放，不让行高抖动。
-                .scaleEffect(active || reduceMotion ? 1 : 0.93, anchor: .leading)
+                // 字号直接切换（不再用 scaleEffect），当前行放大到 18.5pt、非当前行 15pt，都按原生字号渲染保持清晰。
+                .font(.system(size: active ? 18.5 : 15, weight: active ? .semibold : .regular))
+                .foregroundStyle(Color.white.opacity(active ? 1 : 0.55))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // minHeight 固定行高：字号切换不改变行高，下面的行不会随高亮跳动。
+                .frame(maxWidth: .infinity, minHeight: lyricMinHeight, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
