@@ -1,0 +1,101 @@
+# Runbook：给曲库找资源
+
+> 用途：往曲库加新歌 / 补缺项时照这份跑。**来源、入口、检索顺序、置信度规则只在这里维护**——`docs/plans/` 记决策，`docs/research/` 记证据快照，这里放可执行的结论与指针。
+> 维护义务见文末 §7：**新增或更换来源时，除了 plan / research，必须同步更新本文件。**
+
+## 1. 总前提
+
+动手前先读 `AGENTS.md`（工作纪律与硬约束）。要点：
+
+- 只补空缺、不覆盖；L1 / L2 可自动写，L3 人工确认，L4 留空（`README.md` 依据分级）。
+- 写盘前导出标签快照，写后校验音频流（PCM）不变；不改文件名、不动目录结构。
+- 本地文件名 / 目录名只作检索词与同专辑分组线索，不作写入依据。
+- 外部命令（`exiftool` / `ffmpeg` / `fpcalc`）缺失即报错退出，不静默跳过。
+
+## 2. 数据源总表
+
+| 来源 | 用途 | 入口 | 状态 | 出处 |
+|---|---|---|---|---|
+| MusicBrainz | 标签（歌名/歌手/专辑/年份/曲序/流派）、release / release-group | musicbrainz.org | 主依据 | `docs/plans/2026-12-27-initial-decisions.md` D2 |
+| AcoustID | 指纹 → MusicBrainz recording 关联 | `fpcalc` 生成 Chromaprint 指纹 + AcoustID client key | 主依据 | 同上；`README.md` 依赖 |
+| Cover Art Archive（CAA） | 封面（按 release-group / release 的 MBID 取图） | `https://coverartarchive.org/release-group/<mbid>/front-500` | 主依据（封面） | `docs/research/2026-12-27-p3-l3-and-covers.md` §二 |
+| iTunes Search API | 英文曲目校验、封面补充（低置信候选，人工确认） | iTunes Search API（album / artist 搜索） | 辅助 | 同上；`docs/plans/2026-12-28-p5-remaining-fixes.md` T1/T2 |
+| 本地同目录 jpg | 封面（曲库已有图片） | 曲库目录内 jpg，按文件名排序取第一张 | 优先于在线来源 | `docs/plans/2026-12-27-player.md` §5.3 |
+| 同名 `.lrc` | 歌词（人工放置） | 与音频同名同目录的 `.lrc` | 唯一歌词来源；**不联网补** | `docs/plans/2026-12-27-initial-decisions.md`「未决」；`player.md` §5.5 |
+| 不用：Discogs | — | — | 不引入（需 token） | `2026-12-27-initial-decisions.md` D2 |
+| 不用：网易云 / QQ 音乐等非官方接口 | — | — | 不使用（ToS 风险、随时失效） | 同上；`AGENTS.md` 硬约束 |
+
+## 3. 缺标签字段（标题 / 歌手 / 专辑 / 年份 / 曲序 / 流派）
+
+流程（按 `AGENTS.md` 与 `README.md` 既有决策整理）：
+
+1. **先修文件与标识**：缺失标签先补、错误标识先纠正，再拿可靠标识检索；不要拿残缺或带修饰的名字硬查。
+2. **L1 指纹**：`fpcalc` → AcoustID → MusicBrainz recording，且时长吻合 → 可写。
+3. **L2 整专**：同目录曲目名集合与候选 release 曲目集重合 ≥80% 且曲序对齐 → 可写，进报告抽查。
+4. **L3 单曲文本**：歌名 + 歌手 + 时长三项吻合且唯一候选 → 标「待确认」，人工过目后才写。
+5. **L4**：多候选 / 需要猜 → 不写，留空。
+
+检索回退：精确发行版 / 目录号 → 同名 release-group → 近似；低置信不写入（`AGENTS.md` 硬约束）。
+
+写入规则：
+
+- MP3 写 ID3v2.3 + UTF-16；FLAC 的 Vorbis Comment 用 UTF-8。
+- MusicBrainz 返回的繁体中文写入前转简体（只影响补空缺写入的值）。
+- 年份写标准帧：ID3v2.3 `TYER`、v2.4 `TDRC`；**不要只写 `TXXX:Year`**（随身听不认，见 `docs/devices.md` §2）。
+- 流派不硬凑：仅当候选指向单一明确风格时填，否则留空。
+- 已有值与在线值冲突：不改，单列冲突表交人工决定。
+
+## 4. 缺封面
+
+**判定**：有内嵌封面（FLAC `PICTURE` block / MP3 `APIC`）或同目录 jpg 即算有；播放器读取顺序：同目录 jpg（文件名排序第一张）→ 内嵌封面 → 渐变占位（`player.md` §5.3）。
+
+**来源优先级与操作**：
+
+1. **本地同目录 jpg**（P3 统计 193 张）：已有图直接用。注意尺寸——曾出现 1500×1500、>1MB 的大图，老 MP3 设备可能不显示或卡顿（`docs/research/2026-12-28-p4-apply.md` 遗留风险，待真机实测）。
+2. **Cover Art Archive**：用 album 标签 + artist 找到对应 release-group / release（或已有 MBID），取 `https://coverartarchive.org/release-group/<mbid>/front-500`。
+   - `front-500` 会 302 到 archive.org 节点，偶发 502 / 超时，重试一次即可。
+   - **404 = 该 release-group 无正面图**，转下一步。
+3. **iTunes Search API**：album + artist 搜索。注意：
+   - 带 `country=cn` **返回空**，用默认（US）或 `country=TW`（中文专辑）。
+   - `artworkUrl100` 把 `100x100bb` 换成 `600x600bb` 得 600px。
+   - 结果属**低置信候选**，必须人工在并排预览页勾选确认，不自动写入（P3 共 33 首 / P5 T2）。
+4. **无图**：留空，不硬凑（P5 确认无图可找 89 首，不做；精选集 / 合集类专辑名如「劲舞团歌曲5」本来就无封面可找）。
+
+**写入格式**：FLAC 嵌入 `PICTURE` block，MP3 写 `APIC`（Front Cover）；先用小样本验证 exiftool 写法与音频流不变。
+
+**原则**：缺图宁可留空、播放器优雅降级，也绝不把未确认或错误的封面写死进文件（`AGENTS.md`）。
+
+## 5. 缺歌词
+
+**当前策略（截至 2026-12-27，未变更）**：**不联网补歌词**；已有 `.lrc` 保留不动，另议。缺歌词 1272 首属「不做」（`docs/plans/2026-12-28-p5-remaining-fixes.md` §2）。
+
+**人工补歌词的约定**（播放器读取口径，`player.md` §5.5、`docs/devices.md` §3）：
+
+- 文件与音频**同名同目录**：如 `周杰伦-简单爱.flac` ↔ `周杰伦-简单爱.lrc`。
+- 编码探测顺序：BOM → 严格 UTF-8 → GB18030（覆盖 GBK）；**建议写 UTF-8（无 BOM）**。实测周杰伦 162 首为 GBK、Cooper PlayList 为 UTF-8。
+- 解析：`[mm:ss.xx]` / `[mm:ss.xxx]` 行时间；一行多时间标签拆成多行；`[ti:]` `[ar:]` 等元信息标签忽略；无时间轴纯文本会显示但标「无时间轴」。
+- 歌词不是标签字段，不写进音频文件。
+
+**歌词来源：待调研，当前无已登记来源。** 评估新来源时须满足：
+
+- 遵守 `AGENTS.md`「不使用非官方华语音乐接口」；
+- 确认授权 / 可复现性，明确是否可作写入依据；
+- 落地后按 §7 记入本节，并在 `docs/plans/` 或 `docs/research/` 留出处。
+
+## 6. 新加一首歌的 SOP
+
+1. **放入曲库**：不改目录结构 / 文件名；支持 FLAC / MP3（含「ID3v2 标签 + fLaC」拼接文件）；整轨 APE + `.cue` 不支持。
+2. **扫描看缺什么**：打开 MusicPlayer.app 重扫（侧栏「…」→「重新扫描」，或删 `~/Library/Caches/MusicPlayer/`），看「问题面板」缺哪些项。（CLI 的 scan/match/report/apply 仍是占位骨架，见 `src/cli.ts`。）
+3. **缺标签字段** → 按 §3 走 L1/L2/L3；不确定留空。
+4. **缺封面** → 按 §4：先看同目录 jpg → CAA → iTunes（低置信人工确认）→ 留空。
+5. **缺歌词** → 按 §5 人工放同名 `.lrc`；不自动联网补。
+6. **写盘纪律**：只补空缺；写前快照（`exiftool -j`）→ 写 → 校验 PCM MD5 → exiftool 回读核对。
+7. **验收抽检**：MusicPlayer.app + 随身听；新字段 / 换设备先对照 `docs/devices.md`（§5 新设备验证流程）。
+
+## 7. 维护本文件（必须遵守）
+
+- **触发条件**：新增 / 替换 / 弃用某个来源（网站、API、本地途径）；改变检索顺序或置信度 / 写入规则；发现某来源的接口限制、坑或新增写入格式约定。
+- **要求**：在**同一个改动**里更新本文件对应条目——不能只写 `docs/plans/` 或 `docs/research/` 而漏掉 runbook。
+- **新条目要写明**：名称、用途（字段 / 封面 / 歌词）、入口（URL / 接口 / 命令）、适用场景与置信度、已知坑或限制、验证日期、出处文档（plan / research 链接）。
+- **分工**：详细调研数据、实验过程 → `docs/plans/` / `docs/research/`；本文件只留结论、入口、流程与指针，避免双源漂移。
+- **无来源依据不写**：待定的来源明确标「待调研」，不写成推荐。

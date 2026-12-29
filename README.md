@@ -52,6 +52,8 @@
 - **辅助**：iTunes Search API（英文曲目校验、封面）
 - **不使用**：网易云 / QQ 音乐等非官方接口
 
+各来源入口、检索顺序、置信度规则与「加新歌」流程见 [`docs/runbook.md`](./docs/runbook.md)。
+
 ## 开发
 
 ```sh
