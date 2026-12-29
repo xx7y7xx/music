@@ -199,3 +199,38 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 - 现场 / 盗版：Pink Floyd Oakland Colliseum 9-5-77、许巍留声十年、英皇三周年慈善演唱会等。
 
 **剩余缺封面 108 首**：Deezer 也没有的 79 + T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1 + Various Artists 无效候选 1。
+
+## 12. 补充：Deezer 也没有的 79 首用 iTunes 再查（2026-12-29 凌晨，已完成）
+
+**对象**：§11 写完后仍缺封面、Deezer 也没有的 79 首 / 43 组（`out/p5/deezer89_v2.json` 里 result≠found 且不在 `deezer89_candidates.json` 的组）。用户 2026-12-29 指示「那 79 首 Deezer 没的，再补一轮再查」。
+
+**查询**（`out/p5/itunes79_query.py`，第 3 轮）：iTunes Search API（`entity=album`），term =「主艺人 + 归一专辑名」（去掉 `[] () （）【】` 修饰），国家依次 US → TW → HK；匹配沿用 P3 的 `sim`（zhconv 繁转简 + 小写 + 去标点）并要求**专辑与艺人都匹配**；封面 `artworkUrl100` → 600×600 下到 `out/p5/covers/itunes79/`。→ **找到 6 组 / 23 首**（3 exact + 3 contains）；其余 37 组 / 56 首 iTunes 也没有。P3 当时没命中的主要原因是这几张是繁体中文专辑（《愛如少年》《在別處》《釋放》《零距離》），iTunes 台湾区有、按简体名字搜不到。
+
+**核对**（`out/p5/itunes79_build.py` → `itunes79_candidates.json` / `itunes79_review.html`）：
+
+| 专辑标签 | 首数 | iTunes TW 匹配 | 核对依据 |
+|---|---|---|---|
+| 许巍《爱如少年》| 7 | 愛如少年（2008-10-15，13 首）exact | 与 T1 已核对并写入的 2 首（家、彩云之巅）用图逐字节相同（md5 a7312368c7、mae 0）|
+| 许巍《在别处》| 6 | 在別處（1997-04-01，10 首）exact | 与 T1 已写入的 1 首（路的尽头）用图逐像素一致（mae 0）|
+| 谢霆锋《释放》| 7 | 釋放 (國)（2005-11-25，12 首）contains | Web 图：百度百科 536×732 mae 0.7、B站 630×760 mae 18.1；本地 7 首（上一次下一次/你微笑时好美/勇者之歌/寂寞堂口/拒绝孤独/河水倒流/爱回来）为该专辑曲目 |
+| 谢霆锋《零距离》| 1 | 零距離（2000-05-01，11 首）exact | Web 图：百度百科 536×543 mae 19.8 / ham 7 |
+| 谢霆锋《回甘(独唱版)》| 1 | 回甘 (國) - EP（2015-09-08，4 首）contains | Web 图：百度百科/搜狐/搜狗 300–550px mae 1.3–1.8 |
+| 谢霆锋《20Twenty Best Selection（YH）》| 1 | 20 Twenty（2000-08-01，15 首）contains | Web 图（酷我/OpenFLAC 500×500）同设计（黄底+沙发+「Nicholas Tse 20 Twenty Best Selection by Nicholas Tse」，mae 35.3 / ham 16）；引用图右上角带「謝霆鋒」、裁切更紧，iTunes 版无中文名、黑边更宽 |
+
+用户确认「开始，全要」（6 组 / 23 首）。
+
+**写入**（`out/p5/itunes79_apply.py`，agent 后台执行）→ **ok 23 / fail 0**（23 首 FLAC 全部 rewrite，共 722.1 MB，文件总增 1,567,571 字节）。
+- 封面 600×600 ×16 + 440×600 ×7；exact 14 首 + contains 9 首。
+- 校验（23/23）：PICTURE=1、字节 md5=封面、type=Front、mime/宽高正确、STREAMINFO `md5_signature` 前后一致；**11 首原 `md5_signature=0`**，额外用 ffmpeg PCM MD5 前后对比一致。
+- 用户 2026-12-29 02:30 指示删除全部回滚快照（`cover_apply_snapshot` / `t2_apply_snapshot` / `deezer89_apply_snapshot` / `itunes79_apply_snapshot`，约 2.3 MB）；`out/p5/` 的脚本、候选 JSON、核对记录、确认页、执行日志保留。
+
+**复验（不经用户手点）**：
+- 直扫 U 盘文件：原缓存（00:29，缺 118）里 118 首中 33 首磁盘已有内嵌 PICTURE（= Deezer 10 + iTunes 23）→ 仍缺 **85 首** ✓。
+- agent 打开 `dist/MusicPlayer.app`（`AppState.init` 启动自动扫描），02:41:48 新缓存：tracks 1446、**缺封面 85** ✓（同版：缺年份 81、缺曲序 87、缺标题/歌手/专辑 15/15/14、无标签 14、缺流派 927、缺歌词 1272、读取失败 0）。
+- 口径说明：全盘「无内嵌 PICTURE」90 首 = 缺封面 85 + 5 首 **ID3v2 前缀拼接 FLAC**（Daft Punk《Disc Wars》《Face to face》《Finale》《Recognizer》《Revolution 909》，封面在 ID3v2 APIC，exiftool 可读、播放器可见，不算缺封面）。
+
+**剩余缺封面 85 首**：Deezer/iTunes 都没有 56 + T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1（Linkin Park《Leave out All the Rest (Live)》）+ Various Artists 无效候选 1。56 首的构成：Avril 三首单曲（两源只有《Let Go》专辑版，不配单曲封面）、后街男孩/Westlife 等非正式合集与论坛资源、CS音乐/劲舞团/FIFA 11 等游戏原声、演唱会现场、谢霆锋其余单曲与精选、动力火车《LIVE暴风现场》、许巍《一时》《留声十年》等。
+
+**范围外观察（只记录，未动）**：
+- `许巍/许巍 - 像风一样自由 (Live).flac` 的实际内容是《美丽的女人》（《爱如少年》第 6 首）：AcoustID 指纹 score 1.0（`out/p2/acoustid.jsonl` → recording cf6e9608-…《美丽的女人》197.0s，release 爱如少年 track position 6）、AudioTranscribe 转写歌词与《美丽的女人》一致（「心里总有个梦想…」）、百度百科/MusicBrainz/iTunes 曲序三方吻合；文件名是旧错名，标签与封面均正确，未改名。
+- 本地《爱如少年》只有 9/13 首（缺《故事》《天使》《难忘的一天》《风行》）。
