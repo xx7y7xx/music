@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# pre-commit：改了 docs/plans 或 docs/research，新增行里出现 docs/runbook.md 尚未记录的来源词时，
+# 阻止提交并提醒同步更新 runbook（AGENTS.md「文档回流」、docs/runbook.md §7）。
+#
+# 启用：git config core.hooksPath .githooks
+# 显式跳过：ALLOW_RUNBOOK_SKIP=1 git commit ...（或 git commit --no-verify）
+# 新增关注平台：把名字加到下面的 SOURCE_KEYWORDS。
+
+if [ "${ALLOW_RUNBOOK_SKIP:-0}" = "1" ]; then
+  exit 0
+fi
+
+runbook="docs/runbook.md"
+
+# 关注的外部来源 / 平台名称（大小写不敏感）
+SOURCE_KEYWORDS=(
+  "MusicBrainz" "AcoustID" "Cover Art Archive" "CAA"
+  "iTunes" "Apple Music" "Deezer" "Spotify" "Discogs"
+  "Last.fm" "Lastfm" "LRCLIB" "Musixmatch" "Genius" "7digital"
+  "Amazon Music" "Bandcamp" "YouTube" "Tidal" "AllMusic"
+  "网易云" "QQ音乐" "QQ 音乐" "酷狗" "酷我" "豆瓣"
+  "百度百科" "百度" "搜狐" "B站" "哔哩哔哩" "虎扑"
+  "维基百科" "Wikipedia"
+)
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# 只在 docs/plans 或 docs/research 有改动时检查
+if ! printf '%s\n' "$staged" | grep -qE '^docs/(plans|research)/'; then
+  exit 0
+fi
+
+# 同批改了 runbook → 放行
+if printf '%s\n' "$staged" | grep -qx "$runbook"; then
+  exit 0
+fi
+
+# 只看新增的行
+added=$(git diff --cached -U0 -- docs/plans docs/research | grep -E '^\+' | grep -vE '^\+\+\+')
+[ -z "$added" ] && exit 0
+
+hits=""
+for kw in "${SOURCE_KEYWORDS[@]}"; do
+  # runbook 里还没有的来源词才提醒
+  if grep -qiF -- "$kw" <<<"$added" && ! grep -qiF -- "$kw" "$runbook"; then
+    hits="${hits}${kw}"$'\n'
+  fi
+done
+
+# 显式写到「新来源 / 更换来源」也提醒
+if grep -qE '新来源|新数据源|新增来源|更换来源|换来源' <<<"$added"; then
+  hits="${hits}新来源"$'\n'
+fi
+
+if [ -z "$hits" ]; then
+  exit 0
+fi
+
+{
+  echo "[pre-commit] docs/plans 或 docs/research 的改动涉及 docs/runbook.md 里还没有的来源："
+  printf '%s' "$hits" | sed 's/^/  - /'
+  echo "规则：新增 / 更换来源须同批更新 docs/runbook.md（AGENTS.md「文档回流」、runbook §7）。"
+  echo "  · 要更新 → 改 docs/runbook.md 后一起 git add，再提交；"
+  echo "  · 确认无需更新 → ALLOW_RUNBOOK_SKIP=1 git commit ...（或 --no-verify）。"
+} >&2
+
+exit 1

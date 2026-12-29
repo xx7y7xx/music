@@ -58,6 +58,7 @@
 
 ```sh
 npm install
+git config core.hooksPath .githooks   # 启用 pre-commit：改 docs/plans / docs/research 出现新来源时提醒同步 docs/runbook.md
 npm run typecheck
 npm run cli -- --help
 npm run build
