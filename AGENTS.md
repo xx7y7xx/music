@@ -27,7 +27,7 @@ Node.js + TypeScript CLI，轻量优先，不引入重型框架。
 - **只补空缺，不覆盖**：已有且非空的标签值一律不改；与在线值不同的单列「冲突表」交人工决定。
 - **编码**：MP3 写 ID3v2.3 + UTF-16（兼容老播放器）；FLAC 的 Vorbis Comment 用 UTF-8。
 - **中文繁转简**：MusicBrainz 返回的繁体中文在写入前转简体（仅影响补空缺写入的值；已有值不覆盖、不算冲突）。
-- **数据源**：MusicBrainz + AcoustID 为主，iTunes Search API 为辅；不使用非官方华语音乐接口。各来源的入口、检索顺序与置信度规则见 `docs/runbook.md`。
+- **数据源**：MusicBrainz + AcoustID 为主，iTunes Search API 与 Deezer 为辅（封面）；不使用非官方华语音乐接口。各来源的入口、检索顺序与置信度规则见 `docs/runbook.md`。
 - **先修文件与标识，再按置信度分级回退；宁可优雅降级，不写错值**：匹配（封面/字段）之前先把文件与标识弄可靠——缺失标签先补、错误标识先纠正，再拿可靠标识去检索（标签、目录里的目录号/条码/发行版信息、MusicBrainz release-group/release 与 CAA 等，而不是拿残缺或带修饰的名字硬查）；检索按置信度分级回退（精确发行版/目录号 → 同名 release-group → 近似），低置信不写入。**缺图宁可留空、播放器优雅降级，也绝不把未确认或错误的封面/字段写死进文件**。
 - **外部命令依赖假设已存在**：启动时预检一次，缺失则报错退出并附安装命令。
 - **文档回流**：决策记录放 `docs/plans/`，证据快照放 `docs/research/`；**资料来源与操作方法集中到 `docs/runbook.md`**——新增 / 更换来源、改检索顺序或置信度规则时，除 plan / research 外**必须同步更新 runbook**（可与 plan / research 同批提交，不后补）；工具链坑点集中到 `docs/toolchain.md`；目标设备遵守的标签标准记录在 `docs/devices.md`（写入新字段/换设备前先对照）。

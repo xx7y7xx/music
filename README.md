@@ -49,7 +49,7 @@
 ## 数据源
 
 - **主依据**：MusicBrainz + AcoustID（开放、可复现）
-- **辅助**：iTunes Search API（英文曲目校验、封面）
+- **辅助**：iTunes Search API（英文曲目校验、封面）、Deezer（封面补充与核对）
 - **不使用**：网易云 / QQ 音乐等非官方接口
 
 各来源入口、检索顺序、置信度规则与「加新歌」流程见 [`docs/runbook.md`](./docs/runbook.md)。

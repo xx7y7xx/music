@@ -19,7 +19,8 @@
 | MusicBrainz | 标签（歌名/歌手/专辑/年份/曲序/流派）、release / release-group | musicbrainz.org | 主依据 | `docs/plans/2026-12-27-initial-decisions.md` D2 |
 | AcoustID | 指纹 → MusicBrainz recording 关联 | `fpcalc` 生成 Chromaprint 指纹 + AcoustID client key | 主依据 | 同上；`README.md` 依赖 |
 | Cover Art Archive（CAA） | 封面（按 release-group / release 的 MBID 取图） | `https://coverartarchive.org/release-group/<mbid>/front-500` | 主依据（封面） | `docs/research/2026-12-27-p3-l3-and-covers.md` §二 |
-| iTunes Search API | 英文曲目校验、封面补充（低置信候选，人工确认） | iTunes Search API（album / artist 搜索） | 辅助 | 同上；`docs/plans/2026-12-28-p5-remaining-fixes.md` T1/T2 |
+| iTunes Search API | 英文曲目校验、封面补充（低置信候选，人工确认） | iTunes Search API（`entity=album` 搜索，细节见 §4） | 辅助 | `2026-12-28-p5-remaining-fixes.md` T1/T2、§12 |
+| Deezer | 封面补充（CAA / iTunes 之后第三轮）与封面核对参考 | Deezer 搜索接口（artist + album 检索，再 plain 标题检索） | 辅助（封面；2026-12-28 用户批准） | `2026-12-28-p5-remaining-fixes.md` §9、§11 |
 | 本地同目录 jpg | 封面（曲库已有图片） | 曲库目录内 jpg，按文件名排序取第一张 | 优先于在线来源 | `docs/plans/2026-12-27-player.md` §5.3 |
 | 同名 `.lrc` | 歌词（人工放置） | 与音频同名同目录的 `.lrc` | 唯一歌词来源；**不联网补** | `docs/plans/2026-12-27-initial-decisions.md`「未决」；`player.md` §5.5 |
 | 不用：Discogs | — | — | 不引入（需 token） | `2026-12-27-initial-decisions.md` D2 |
@@ -55,11 +56,20 @@
 2. **Cover Art Archive**：用 album 标签 + artist 找到对应 release-group / release（或已有 MBID），取 `https://coverartarchive.org/release-group/<mbid>/front-500`。
    - `front-500` 会 302 到 archive.org 节点，偶发 502 / 超时，重试一次即可。
    - **404 = 该 release-group 无正面图**，转下一步。
-3. **iTunes Search API**：album + artist 搜索。注意：
-   - 带 `country=cn` **返回空**，用默认（US）或 `country=TW`（中文专辑）。
+3. **iTunes Search API**：`entity=album`，term = 主艺人 + 归一专辑名（去掉 `[] () （）【】` 修饰）。注意：
+   - 带 `country=cn` **返回空**；国家依次试 **US → TW → HK**。繁体中文专辑名（《愛如少年》《在別處》《釋放》《零距離》）只有台湾区有，用简体名搜不到——必须试 TW 区。
+   - 匹配要求**专辑与艺人都匹配**（复用 P3 的 `sim`：zhconv 繁转简 + 小写 + 去标点）。
    - `artworkUrl100` 把 `100x100bb` 换成 `600x600bb` 得 600px。
    - 结果属**低置信候选**，必须人工在并排预览页勾选确认，不自动写入（P3 共 33 首 / P5 T2）。
-4. **无图**：留空，不硬凑（P5 确认无图可找 89 首，不做；精选集 / 合集类专辑名如「劲舞团歌曲5」本来就无封面可找）。
+4. **Deezer**（CAA 无图且 iTunes 无匹配后的再查；P5 对 89 首「无图」再查一轮拿到 10 首 / 5 组）：
+   - 先 `artist:"<艺人>" album:"<专辑>"` 检索，无结果再 plain 标题检索。
+   - **plain 模式不校验艺人，会错配**：曾把 Avril Lavigne《I'm With You》错配到 Red Hot Chili Peppers《I'm with You》。第 2 轮起要求**标题精确 + 艺人相似**，专辑名先去 `[] () （）【】` 修饰归一重查。
+   - 本机出口 IP 下 Deezer 艺人名会本地化成日文（如 ピンク・フロイド），匹配以「专辑标题 + 搜索排位」为主。
+   - 中文专辑名需**人工映射并显式标注**，如《创：战纪 电影原声带》→ `TRON: Legacy`、《月之背影》→ `The Dark Side of the Moon`，不算自动匹配。
+   - Deezer 只有专辑版、没有单曲版时，单曲候选不要拿专辑图凑（Avril 三首单曲判无）。
+5. **无图**：留空，不硬凑（P5 确认无图可找 89 首，不做；精选集 / 合集类专辑名如「劲舞团歌曲5」本来就无封面可找）。
+
+**写入前核对**：候选封面先做独立核对（Deezer 封面逐像素比对 / Web 图目视，结果落 review 页），用户确认后才写（P5 §9–§12 口径）。
 
 **写入格式**：FLAC 嵌入 `PICTURE` block，MP3 写 `APIC`（Front Cover）；先用小样本验证 exiftool 写法与音频流不变。
 
@@ -87,7 +97,7 @@
 1. **放入曲库**：不改目录结构 / 文件名；支持 FLAC / MP3（含「ID3v2 标签 + fLaC」拼接文件）；整轨 APE + `.cue` 不支持。
 2. **扫描看缺什么**：打开 MusicPlayer.app 重扫（侧栏「…」→「重新扫描」，或删 `~/Library/Caches/MusicPlayer/`），看「问题面板」缺哪些项。（CLI 的 scan/match/report/apply 仍是占位骨架，见 `src/cli.ts`。）
 3. **缺标签字段** → 按 §3 走 L1/L2/L3；不确定留空。
-4. **缺封面** → 按 §4：先看同目录 jpg → CAA → iTunes（低置信人工确认）→ 留空。
+4. **缺封面** → 按 §4：同目录 jpg → CAA → iTunes（低置信人工确认）→ Deezer → 留空。
 5. **缺歌词** → 按 §5 人工放同名 `.lrc`；不自动联网补。
 6. **写盘纪律**：只补空缺；写前快照（`exiftool -j`）→ 写 → 校验 PCM MD5 → exiftool 回读核对。
 7. **验收抽检**：MusicPlayer.app + 随身听；新字段 / 换设备先对照 `docs/devices.md`（§5 新设备验证流程）。
