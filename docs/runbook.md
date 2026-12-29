@@ -53,23 +53,28 @@
 **来源优先级与操作**：
 
 1. **本地同目录 jpg**（P3 统计 193 张）：已有图直接用。注意尺寸——曾出现 1500×1500、>1MB 的大图，老 MP3 设备可能不显示或卡顿（`docs/research/2026-12-28-p4-apply.md` 遗留风险，待真机实测）。
-2. **Cover Art Archive**：用 album 标签 + artist 找到对应 release-group / release（或已有 MBID），取 `https://coverartarchive.org/release-group/<mbid>/front-500`。
-   - `front-500` 会 302 到 archive.org 节点，偶发 502 / 超时，重试一次即可。
+2. **Cover Art Archive（MB release-group / release + CAA）**：**每次都对缺图组重新做 MusicBrainz 检索**（不能只查指纹命中的 RG——P3 只查过 `cover_inputs.rg_ids` 的 127 个，把 Avril 三张单曲等整批漏成「无图」）。
+   - 找 RG：`musicbrainz.org/ws/2/release-group/?query=releasegroup:"<归一专辑名>" AND artist:"<艺人>"&fmt=json`（专辑名先去 `[] () （）【】` 修饰），要求标题 sim≥1 且艺人 sim≥1。
+   - **同名多版用 release 曲目表定夺**：对候选 RG 取 `release?release-group=<rgid>&inc=media+recordings`，逐 release 比对本地曲目名（重合数）。反例：Pink Floyd《Arnold Layne》搜索首条是 2020 同名「Arnold Layne (live)」单曲（错），应选 1967 单曲 `186a9cc6-…`；同法排除 live / remaster / 合辑。
+   - **目录号 / 条码是可靠标识**：目录名里的 `[BVCA-29601.Japan]` → MB `release?query=catno:BVCA-29601` 得精确 release（曲目、时长与本地文件对上）再取图。
+   - 取图：`https://coverartarchive.org/release-group/<mbid>/front-500`（或 `/release/<mbid>/front-500`）。`front-500` 会 302 到 archive.org 节点，偶发 502 / 超时，重试一次即可。
    - **404 = 该 release-group 无正面图**，转下一步。
+   - **MusicBrainz 限流**：每秒 1 次仍会间歇 `HTTP 503 Service Temporarily Unavailable`；**503 不是「无匹配」**——降速（≥2s 间隔）+ 退避重试，失败的单独标 `mb_error`，不能并入无匹配统计（探针曾把 25 组 503 当无匹配）。
 3. **iTunes Search API**：`entity=album`，term = 主艺人 + 归一专辑名（去掉 `[] () （）【】` 修饰）。注意：
    - 带 `country=cn` **返回空**；国家依次试 **US → TW → HK**。繁体中文专辑名（《愛如少年》《在別處》《釋放》《零距離》）只有台湾区有，用简体名搜不到——必须试 TW 区。
    - 匹配要求**专辑与艺人都匹配**（复用 P3 的 `sim`：zhconv 繁转简 + 小写 + 去标点）。
    - `artworkUrl100` 把 `100x100bb` 换成 `600x600bb` 得 600px。
    - 结果属**低置信候选**，必须人工在并排预览页勾选确认，不自动写入（P3 共 33 首 / P5 T2）。
+   - **不要用按歌名搜到的结果当候选**：歌名命中常落在别的专辑上——`Complicated (The Matrix Mix)` 按歌名在 iTunes 只命中 `Let Go`、`Greatest Hits`、`12" Masters - The Essential Mixes`（不是 2002 单曲封面）。单曲标签的曲目不能拿专辑图凑；歌名搜索只作线索。
 4. **Deezer**（CAA 无图且 iTunes 无匹配后的再查；P5 对 89 首「无图」再查一轮拿到 10 首 / 5 组）：
    - 先 `artist:"<艺人>" album:"<专辑>"` 检索，无结果再 plain 标题检索。
    - **plain 模式不校验艺人，会错配**：曾把 Avril Lavigne《I'm With You》错配到 Red Hot Chili Peppers《I'm with You》。第 2 轮起要求**标题精确 + 艺人相似**，专辑名先去 `[] () （）【】` 修饰归一重查。
    - 本机出口 IP 下 Deezer 艺人名会本地化成日文（如 ピンク・フロイド），匹配以「专辑标题 + 搜索排位」为主。
    - 中文专辑名需**人工映射并显式标注**，如《创：战纪 电影原声带》→ `TRON: Legacy`、《月之背影》→ `The Dark Side of the Moon`，不算自动匹配。
    - Deezer 只有专辑版、没有单曲版时，单曲候选不要拿专辑图凑（Avril 三首单曲判无）。
-5. **无图**：留空，不硬凑（P5 确认无图可找 89 首，不做；精选集 / 合集类专辑名如「劲舞团歌曲5」本来就无封面可找）。
+5. **无图**：留空，不硬凑。**注意旧结论已被推翻**：原记「P5 确认无图可找 89 首」是只按 album 标签搜 iTunes/Deezer 的结果；对这些组补做 MusicBrainz release-group 搜索 + CAA（2026-12-29）又找回 13 组 / 21 首（Avril 三单、Pink Floyd 四张 60 年代单曲、Westlife/BSB/LP/许巍），另有 25 组当时撞 MB 503 仍未定。真正无源（MB 无匹配 / CAA 404 / 非正式合集）才留空。
 
-**写入前核对**：候选封面先做独立核对（Deezer 封面逐像素比对 / Web 图目视，结果落 review 页），用户确认后才写（P5 §9–§12 口径）。Web 图片参考（百度百科 / 搜狐 / B站 / 虎扑 / 酷我等，以及碟面实拍）**只用于核对、不作写入来源**；核对依据写进 review 记录。
+**写入前核对**：候选封面先做独立核对（Deezer 封面逐像素比对 / Web 图目视 / MB release 曲目表重合 / 目录号对上，结果落 review 页），用户确认后才写（P5 §9–§13 口径）。Web 图片参考（百度百科 / 搜狐 / B站 / 虎扑 / 酷我等，以及碟面实拍）**只用于核对、不作写入来源**；核对依据写进 review 记录。
 
 **写入格式**：FLAC 嵌入 `PICTURE` block，MP3 写 `APIC`（Front Cover）；先用小样本验证 exiftool 写法与音频流不变。
 
@@ -97,7 +102,7 @@
 1. **放入曲库**：不改目录结构 / 文件名；支持 FLAC / MP3（含「ID3v2 标签 + fLaC」拼接文件）；整轨 APE + `.cue` 不支持。
 2. **扫描看缺什么**：打开 MusicPlayer.app 重扫（侧栏「…」→「重新扫描」，或删 `~/Library/Caches/MusicPlayer/`），看「问题面板」缺哪些项。（CLI 的 scan/match/report/apply 仍是占位骨架，见 `src/cli.ts`。）
 3. **缺标签字段** → 按 §3 走 L1/L2/L3；不确定留空。
-4. **缺封面** → 按 §4：同目录 jpg → CAA → iTunes（低置信人工确认）→ Deezer → 留空。
+4. **缺封面** → 按 §4：同目录 jpg → MB/CAA（先用目录号/曲目表定 RG）→ iTunes（低置信人工确认）→ Deezer → 留空。
 5. **缺歌词** → 按 §5 人工放同名 `.lrc`；不自动联网补。
 6. **写盘纪律**：只补空缺；写前快照（`exiftool -j`）→ 写 → 校验 PCM MD5 → exiftool 回读核对。
 7. **验收抽检**：MusicPlayer.app + 随身听；新字段 / 换设备先对照 `docs/devices.md`（§5 新设备验证流程）。

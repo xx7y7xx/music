@@ -234,3 +234,25 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 **范围外观察（只记录，未动）**：
 - `许巍/许巍 - 像风一样自由 (Live).flac` 的实际内容是《美丽的女人》（《爱如少年》第 6 首）：AcoustID 指纹 score 1.0（`out/p2/acoustid.jsonl` → recording cf6e9608-…《美丽的女人》197.0s，release 爱如少年 track position 6）、AudioTranscribe 转写歌词与《美丽的女人》一致（「心里总有个梦想…」）、百度百科/MusicBrainz/iTunes 曲序三方吻合；文件名是旧错名，标签与封面均正确，未改名。
 - 本地《爱如少年》只有 9/13 首（缺《故事》《天使》《难忘的一天》《风行》）。
+
+## 13. 补充：剩余 85 首里的 MB+CAA 回收（2026-12-29 深夜，已完成）
+
+**起因**：用户指出 `Complicated (The Matrix Mix).flac` 缺图不是「平台没封面」而是检索方法问题——此前两轮只按 album 标签搜 Deezer/iTunes（iTunes 按歌名能搜到，但命中 Let Go / Greatest Hits / 12" Masters 等**别的专辑**封面，不能当单曲封面）；P3 的 CAA 只查过指纹命中的 127 个 release-group，Avril 三张单曲等从未做过 MB/CAA 检索。同时立项准则（写入 `AGENTS.md` 硬约束）：**先修文件与标识，再按置信度分级回退；宁可优雅降级，不写错值**。
+
+**检索**（`out/p5/mbcaa_probe.py` + `mbcaa_retry.py`，只读）：对剩余 85 首（52 组，按主艺人+album 标签）做 MusicBrainz `release-group` 搜索（`releasegroup:"<去修饰专辑名>" AND artist:"<艺人>"`，标题与艺人 sim≥1）→ 取 CAA `front-500`。
+- 结果：**caa_ok 13 组 / 21 首**；caa_404 4 组；no_mb_match 9 组 / 13 首；**mb_error 25 组 / 33 首**（MB 间歇 503，探针中已按降速重试一轮，仍未定，不能并作无匹配）；T3b 无标签 14 首跳过（无可检索项）。
+- 教训：1.05s 间隔仍会 503，降速到 ≥2s 并退避仍是间歇 503；须把 `mb_error` 单列。
+
+**核对**（`out/p5/mbcaa_finalize.py`，慢速 2.2s + 503 重试）：13 组逐组取 `release?release-group=<rgid>&inc=media+recordings`，用 **release 曲目表与本地曲目名重合数**验证 RG，并检同名多版：
+- **抓到 1 个错配并改**：Pink Floyd《Arnold Layne》探针首条是 2020 单曲 RG `901d4d61`（Arnold Layne (live)），按曲目表应选 **1967 单曲 `186a9cc6`**（release 曲目 Arnold Layne / Candy and a Currant Bun）。
+- 其余 12 组重合 1/1–3/3（Avril《Complicated》3/4，未命中项 Tom-Lord-Alge Mix 为墨西哥 promo 独有混音；另用目录名里的目录号 **BVCA-29601** → MB release `ea9f2507`（JP 2002-07-10，曲目 1. Complicated (The Matrix mix) 244.7s / 2. I Don't Give 218.3s），与本地两文件逐条对上）。
+- 结果：`out/p5/mbcaa_candidates.json` + `out/p5/mbcaa_review.html`（13 张卡全部 ✓ 已核对，CAA 500px 系列，尺寸 500×489–500×500）。用户确认「都认可」。
+- 技术坑：`mbcaa_verify2.py` 那种「多候选 RG 逐一查 release + 再查 catno」一次 13 组要 10 分钟以上且被 MB 503 拖死，已改用 `mbcaa_finalize.py` 精简路径（每组 1 次 release 查询 + 1 次 CAA）。
+
+**写入**（`out/p5/mbcaa_apply.py`，agent 后台执行）→ **ok 21 / fail 0**（21 首 FLAC 全 rewrite，共 594.5 MB，文件总增 1,409,087 字节）。
+- 校验（21/21）：PICTURE=1、字节 md5=封面、type=Front、mime/宽高正确、STREAMINFO `md5_signature` 前后一致（无 sig=0）。
+- 回滚：`out/p5/mbcaa_apply_snapshot/`（21 个，`--rollback` 可回滚）；`out/p5/mbcaa_apply.jsonl` 逐首记录。
+- **复验**：重开 `dist/MusicPlayer.app`（启动自动扫描，23:48 新缓存）→ **缺封面 85 → 64** ✓（缺年份 81、缺曲序 87 不变）。
+
+**剩余缺封面 64 首**：本轮 mb_error 25 组 / 33 首（MB 503，待补查）+ no_mb_match 9 组 / 13 首 + caa_404 4 组 / 4 首 + T3b 无标签 14 首。
+**runbook 同步**（`docs/runbook.md` §4/§6，与本次同批）：CAA 步写明「每次对缺图组重做 MB RG 搜索（不只查指纹命中）；release 曲目表排除同名 live 版；目录号 catno 定位；503 ≠ 无匹配」；iTunes 步加「歌名搜到的结果不得当候选」；无图步推翻旧「89 首无图」结论；写入前核对补 release 曲目表/目录号。
