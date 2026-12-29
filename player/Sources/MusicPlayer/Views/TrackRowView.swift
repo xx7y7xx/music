@@ -8,6 +8,8 @@ import PlayerCore
 /// - 标题正常但有其它待补项（缺歌词 / 封面 / 字段）→ 标题后小圆点（悬停看缺哪些）
 struct TrackRowView: View {
     let track: Track
+    /// 当前显示列表里的位置（1 起；目录曲目 / 搜索结果 / 问题类别各自从 1 排，筛掉的行不占号）。
+    let rowIndex: Int
     let isCurrent: Bool
     let isPlaying: Bool
     let showFolderPath: Bool
@@ -24,9 +26,14 @@ struct TrackRowView: View {
                         Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(Color.accentColor)
+                    } else {
+                        // 播放中的行序号让位给喇叭（Spotify 式），其余行显示列表内序号。
+                        Text("\(rowIndex)")
+                            .font(.system(size: 10.5).monospacedDigit())
+                            .foregroundStyle(.tertiary)
                     }
                 }
-                .frame(width: 18)
+                .frame(width: 22)
 
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 5) {
@@ -124,7 +131,7 @@ struct TrackRowView: View {
 struct TrackListHeaderRow: View {
     var body: some View {
         HStack(spacing: 10) {
-            Text("#").frame(width: 18, alignment: .center)
+            Text("#").frame(width: 22, alignment: .center)
             Text("标题").frame(maxWidth: .infinity, alignment: .leading)
             Text("歌手").frame(width: 132, alignment: .leading)
             Text("时长").frame(width: 40, alignment: .trailing)

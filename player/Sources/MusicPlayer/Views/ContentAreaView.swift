@@ -66,6 +66,7 @@ private struct FolderContentView: View {
                                     ForEach(Array(tracks.enumerated()), id: \.element.relativePath) { offset, track in
                                         TrackRowView(
                                             track: track,
+                                            rowIndex: offset + 1,
                                             isCurrent: marker.currentPath == track.relativePath,
                                             isPlaying: marker.isPlaying,
                                             showFolderPath: false,
@@ -299,6 +300,7 @@ private struct SearchListView: View {
                         ForEach(Array(hits.enumerated()), id: \.element.relativePath) { offset, track in
                             TrackRowView(
                                 track: track,
+                                rowIndex: offset + 1,
                                 isCurrent: marker.currentPath == track.relativePath,
                                 isPlaying: marker.isPlaying,
                                 showFolderPath: true,
@@ -368,6 +370,7 @@ private struct ProblemListView: View {
                         ForEach(Array(hits.enumerated()), id: \.element.relativePath) { offset, track in
                             TrackRowView(
                                 track: track,
+                                rowIndex: offset + 1,
                                 isCurrent: marker.currentPath == track.relativePath,
                                 isPlaying: marker.isPlaying,
                                 showFolderPath: true,
