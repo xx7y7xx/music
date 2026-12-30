@@ -1,7 +1,7 @@
 import SwiftUI
 import PlayerCore
 
-/// 主区：按当前状态在三种视图间切换——问题类别列表 / 搜索结果 / 目录视图。
+/// 主区：按当前状态在视图间切换——问题类别列表 / 歌单（只读）/ 搜索结果 / 目录视图。
 struct ContentAreaView: View {
     @ObservedObject var state: AppState
     @ObservedObject var marker: NowPlayingMarker
@@ -10,6 +10,8 @@ struct ContentAreaView: View {
         Group {
             if let category = state.problemCategory {
                 ProblemListView(state: state, marker: marker, category: category)
+            } else if let resolved = state.currentPlaylist {
+                PlaylistView(state: state, marker: marker, resolved: resolved)
             } else {
                 let query = state.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !query.isEmpty {
@@ -404,5 +406,124 @@ private struct ProblemListView: View {
         case .parseIssue:
             return "文件里有标签结构，但解析器读不出来"
         }
+    }
+}
+
+// MARK: - 歌单视图（只读：卡根 `_explaylist_data/*.m3u`）
+
+private struct PlaylistView: View {
+    @ObservedObject var state: AppState
+    @ObservedObject var marker: NowPlayingMarker
+    let resolved: ResolvedPlaylist
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(resolved.playlist.name)
+                        .font(.system(size: 15, weight: .bold))
+                        .lineLimit(1)
+                    Text("\(resolved.playableCount) 首")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    if resolved.issueCount > 0 {
+                        Text("\(resolved.issueCount) 个条目不可播放")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Color.orange)
+                            .help("歌单里有曲库中找不到的文件（不存在或不是 FLAC / MP3）或无法解析的行，已列在下方，不加入播放队列")
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text("\(PlaylistReader.folderName)/\(resolved.playlist.fileName)")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+                    .padding(.bottom, 10)
+
+                if let readError = resolved.playlist.readError {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
+                        Text("无法读取歌单：\(readError)").font(.system(size: 12))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Color.orange)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 6))
+                } else if resolved.rows.isEmpty {
+                    Text("这个歌单是空的")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 40)
+                } else {
+                    TrackListHeaderRow()
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(resolved.rows.enumerated()), id: \.offset) { offset, row in
+                            switch row {
+                            case .track(let track, let number):
+                                TrackRowView(
+                                    track: track,
+                                    rowIndex: number,
+                                    isCurrent: marker.currentPath == track.relativePath,
+                                    isPlaying: marker.isPlaying,
+                                    showFolderPath: false,
+                                    isFlashing: false,
+                                    onTap: {
+                                        guard let start = resolved.playableIndex(ofRowAt: offset) else { return }
+                                        state.player.play(trackIDs: resolved.playableTrackIDs, startAt: start)
+                                    }
+                                )
+                            case .missing(let relativePath, let number):
+                                PlaylistIssueRow(number: number, label: "不在曲库中", detail: relativePath)
+                                    .help("曲库索引里没有这个路径：文件不存在，或不是受支持的 FLAC / MP3；不会加入播放队列")
+                            case .invalid(let rawLine, let number):
+                                PlaylistIssueRow(number: number, label: "无法解析的路径", detail: rawLine)
+                                    .help("这一行不是设备导出的 `A:\\…` 盘符绝对路径，原样显示；不会加入播放队列")
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
+        }
+        .id("playlist:" + resolved.playlist.fileName)
+    }
+}
+
+/// 歌单里的失效行（缺文件 / 路径无法解析）：灰色不可点，只展示原路径或原始行。
+private struct PlaylistIssueRow: View {
+    let number: Int
+    let label: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("\(number)")
+                .font(.system(size: 10.5).monospacedDigit())
+                .foregroundStyle(.tertiary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color.secondary)
+                    Text(label)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

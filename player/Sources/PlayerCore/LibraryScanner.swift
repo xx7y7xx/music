@@ -144,6 +144,8 @@ public final class LibraryScanner {
             if name.hasPrefix(".") { continue }
             let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
             if isDir {
+                // 根级 `_explaylist_data/` 是设备歌单目录（不是音乐目录）：不进目录树，由歌单功能只读接管；深层同名目录照旧显示。
+                if relativePath.isEmpty && name == PlaylistReader.folderName { continue }
                 if LibraryScanner.skippedDirectoryNames.contains(name) { continue }
                 subdirectoryEntries.append((url, name))
                 continue

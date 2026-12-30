@@ -11,6 +11,18 @@ struct SidebarView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
+                    if !state.playlists.isEmpty {
+                        Text("歌单")
+                            .font(.system(size: 10.5, weight: .bold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 5)
+                            .padding(.bottom, 2)
+                        ForEach(state.playlists, id: \.fileName) { playlist in
+                            SidebarPlaylistRow(state: state, playlist: playlist)
+                        }
+                        Divider()
+                            .padding(.vertical, 6)
+                    }
                     if let index = state.index {
                         ForEach(index.root.children, id: \.relativePath) { child in
                             SidebarNodeView(
@@ -125,7 +137,7 @@ private struct SidebarNodeView: View {
     private var isActive: Bool {
         let browsing = state.problemCategory == nil
             && state.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return browsing && state.currentPath == path
+        return browsing && state.selectedPlaylist == nil && state.currentPath == path
     }
 
     var body: some View {
@@ -184,5 +196,44 @@ private struct SidebarNodeView: View {
                 }
             }
         }
+    }
+}
+
+/// 侧栏歌单行（只读：来自卡根 `_explaylist_data/*.m3u`，样式对齐目录行）。
+private struct SidebarPlaylistRow: View {
+    @ObservedObject var state: AppState
+    let playlist: Playlist
+
+    private var isActive: Bool {
+        let browsing = state.problemCategory == nil
+            && state.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return browsing && state.selectedPlaylist == playlist.fileName
+    }
+
+    var body: some View {
+        Button {
+            state.openPlaylist(fileName: playlist.fileName)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 11))
+                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                    .frame(width: 14)
+                Text(playlist.name)
+                    .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(state.resolvedPlaylists[playlist.fileName]?.playableCount ?? 0)")
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+            }
+            .foregroundStyle(isActive ? Color.primary : Color.secondary)
+            .padding(.vertical, 4)
+            .padding(.horizontal, 5)
+            .background(isActive ? Color.accentColor.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("只读歌单：\(PlaylistReader.folderName)/\(playlist.fileName)")
     }
 }

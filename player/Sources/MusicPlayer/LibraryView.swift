@@ -104,6 +104,7 @@ struct ToolbarView: View {
                     .onChange(of: state.searchText) { _, newValue in
                         if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             state.problemCategory = nil
+                            state.selectedPlaylist = nil
                         }
                     }
                 if !state.searchText.isEmpty {
@@ -134,13 +135,18 @@ struct ToolbarView: View {
                     .foregroundStyle(state.onlyProblems ? Color.orange : Color.secondary)
             }
             .buttonStyle(.plain)
-            .disabled(state.problemCategory != nil)
-            .opacity(state.problemCategory != nil ? 0.45 : 1)
+            .disabled(toggleDisabled)
+            .opacity(toggleDisabled ? 0.45 : 1)
             .help("只显示有待补项的曲目（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；目录网格只显示含待补项的目录")
 
             Spacer()
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
+    }
+
+    /// 问题类别视图与歌单视图都不吃「只看有问题的曲目」筛选
+    private var toggleDisabled: Bool {
+        state.problemCategory != nil || state.currentPlaylist != nil
     }
 }

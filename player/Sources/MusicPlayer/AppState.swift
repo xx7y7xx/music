@@ -43,6 +43,21 @@ final class AppState: ObservableObject {
     /// 曲库所在卷已卸载（U 盘拔出）：RootView 显示「U 盘已拔出」空状态。
     @Published private(set) var isLibraryUnmounted = false
 
+    // MARK: 歌单（只读：卡根 `_explaylist_data/*.m3u`，见 docs/devices.md §5）
+
+    /// 卡上歌单（按文件名排序；扫描时现读，不进索引缓存）。
+    @Published private(set) var playlists: [Playlist] = []
+    /// fileName → 与曲库对齐后的歌单（行状态：曲目 / 缺文件 / 无法解析）。
+    @Published private(set) var resolvedPlaylists: [String: ResolvedPlaylist] = [:]
+    /// 当前选中的歌单 fileName（`abc.m3u`）；nil = 不在歌单视图。
+    @Published var selectedPlaylist: String?
+
+    /// 当前选中歌单的对齐结果（未选中 / 已失效 → nil）。
+    var currentPlaylist: ResolvedPlaylist? {
+        guard let selectedPlaylist else { return nil }
+        return resolvedPlaylists[selectedPlaylist]
+    }
+
     static let libraryPathKey = "libraryPath"
 
     /// 播放控制器（M2 起）：扫描完成后注入曲库索引。
@@ -77,6 +92,18 @@ final class AppState: ObservableObject {
         currentPath = path
         searchText = ""
         problemCategory = nil
+        selectedPlaylist = nil
+    }
+
+    /// 打开歌单（只读）：切到歌单视图，退出搜索 / 问题类别 / 筛选 / 问题面板。
+    func openPlaylist(fileName: String) {
+        guard resolvedPlaylists[fileName] != nil else { return }
+        selectedPlaylist = fileName
+        searchText = ""
+        problemCategory = nil
+        onlyProblems = false
+        flashTrack = nil
+        showProblemPanel = false
     }
 
     /// 从问题面板点开某个类别：主区显示该类别下全部曲目。
@@ -85,6 +112,7 @@ final class AppState: ObservableObject {
         onlyProblems = false
         problemCategory = category
         showProblemPanel = false
+        selectedPlaylist = nil
     }
 
     func clearProblemCategory() {
@@ -100,6 +128,7 @@ final class AppState: ObservableObject {
         currentPath = folderPath
         searchText = ""
         problemCategory = nil
+        selectedPlaylist = nil
         onlyProblems = false
         showProblemPanel = false
         flashTrack = relativePath
@@ -155,6 +184,7 @@ final class AppState: ObservableObject {
         currentLibraryPath = url.path
         isLibraryUnmounted = false
         notice = nil
+        selectedPlaylist = nil
         startScan(path: url.path, reason: .manual)
     }
 
@@ -177,6 +207,8 @@ final class AppState: ObservableObject {
         let token = scanToken
         phase = .scanning
         index = nil
+        playlists = []
+        resolvedPlaylists = [:]
         cacheError = nil
         notice = nil
         showProblemPanel = false
@@ -194,6 +226,14 @@ final class AppState: ObservableObject {
                         self.progress = p
                     }
                 }
+                // 歌单文件很小：跟扫描同一后台闭包现读现对齐，不进 IndexSnapshot 缓存（m3u 改了不会陈旧）。
+                let rootURL = URL(fileURLWithPath: result.rootPath, isDirectory: true)
+                let loadedPlaylists = PlaylistReader.load(rootURL: rootURL)
+                let tracksByPath = Dictionary(uniqueKeysWithValues: result.tracks.map { ($0.relativePath, $0) })
+                var resolvedPlaylists: [String: ResolvedPlaylist] = [:]
+                for playlist in loadedPlaylists {
+                    resolvedPlaylists[playlist.fileName] = PlaylistResolver.resolve(playlist, tracksByPath: tracksByPath)
+                }
                 DispatchQueue.main.async {
                     guard let self, self.scanToken == token else { return }
                     self.player.setLibrary(result)
@@ -208,6 +248,12 @@ final class AppState: ObservableObject {
                     self.showProblemPanel = false
                     self.isImmersive = false
                     self.flashTrack = nil
+                    self.playlists = loadedPlaylists
+                    self.resolvedPlaylists = resolvedPlaylists
+                    // 选中的歌单还在就原地刷新，不在了回目录根
+                    if let selected = self.selectedPlaylist, resolvedPlaylists[selected] == nil {
+                        self.selectedPlaylist = nil
+                    }
                     switch reason {
                     case .launch:
                         self.restoreNavigation(in: result)
