@@ -11,12 +11,33 @@ struct SidebarView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
-                    if !state.playlists.isEmpty {
-                        Text("歌单")
-                            .font(.system(size: 10.5, weight: .bold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 5)
-                            .padding(.bottom, 2)
+                    if state.index != nil {
+                        HStack(spacing: 4) {
+                            Text("歌单")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                            Button {
+                                state.requestNewPlaylist()
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 16, height: 16)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help("新建歌单（保存时写入卡上 \(PlaylistReader.folderName)/<歌单名>.m3u）")
+                        }
+                        .padding(.horizontal, 5)
+                        .padding(.bottom, 2)
+                        if state.playlists.isEmpty {
+                            Text("还没有歌单，点 + 新建")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.tertiary)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                        }
                         ForEach(state.playlists, id: \.fileName) { playlist in
                             SidebarPlaylistRow(state: state, playlist: playlist)
                         }
@@ -199,7 +220,7 @@ private struct SidebarNodeView: View {
     }
 }
 
-/// 侧栏歌单行（只读：来自卡根 `_explaylist_data/*.m3u`，样式对齐目录行）。
+/// 侧栏歌单行：来自卡根 `_explaylist_data/*.m3u`，样式对齐目录行；右键删除，点击打开（编辑中显示铅笔）。
 private struct SidebarPlaylistRow: View {
     @ObservedObject var state: AppState
     let playlist: Playlist
@@ -208,6 +229,10 @@ private struct SidebarPlaylistRow: View {
         let browsing = state.problemCategory == nil
             && state.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return browsing && state.selectedPlaylist == playlist.fileName
+    }
+
+    private var isEditing: Bool {
+        state.playlistDraft?.originalFileName == playlist.fileName
     }
 
     var body: some View {
@@ -222,6 +247,11 @@ private struct SidebarPlaylistRow: View {
                 Text(playlist.name)
                     .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
                     .lineLimit(1)
+                if isEditing {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
                 Spacer(minLength: 4)
                 Text("\(state.resolvedPlaylists[playlist.fileName]?.playableCount ?? 0)")
                     .font(.system(size: 10).monospacedDigit())
@@ -234,6 +264,9 @@ private struct SidebarPlaylistRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("只读歌单：\(PlaylistReader.folderName)/\(playlist.fileName)")
+        .contextMenu {
+            Button("删除…") { state.requestDeletePlaylist(fileName: playlist.fileName) }
+        }
+        .help("歌单：\(PlaylistReader.folderName)/\(playlist.fileName)（点击查看；右键删除）")
     }
 }

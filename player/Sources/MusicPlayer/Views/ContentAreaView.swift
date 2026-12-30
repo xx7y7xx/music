@@ -1,14 +1,16 @@
 import SwiftUI
 import PlayerCore
 
-/// 主区：按当前状态在视图间切换——问题类别列表 / 歌单（只读）/ 搜索结果 / 目录视图。
+/// 主区：按当前状态在视图间切换——歌单编辑 / 问题类别列表 / 歌单 / 搜索结果 / 目录视图。
 struct ContentAreaView: View {
     @ObservedObject var state: AppState
     @ObservedObject var marker: NowPlayingMarker
 
     var body: some View {
         Group {
-            if let category = state.problemCategory {
+            if state.playlistDraft != nil {
+                PlaylistEditorView(state: state)
+            } else if let category = state.problemCategory {
                 ProblemListView(state: state, marker: marker, category: category)
             } else if let resolved = state.currentPlaylist {
                 PlaylistView(state: state, marker: marker, resolved: resolved)
@@ -77,6 +79,7 @@ private struct FolderContentView: View {
                                                 state.player.play(trackIDs: tracks.map(\.relativePath), startAt: offset)
                                             }
                                         )
+                                        .modifier(AddToPlaylistContextMenu(state: state, track: track))
                                         .id(track.relativePath)
                                     }
                                 }
@@ -311,6 +314,7 @@ private struct SearchListView: View {
                                     state.player.play(trackIDs: hits.map(\.relativePath), startAt: offset)
                                 }
                             )
+                            .modifier(AddToPlaylistContextMenu(state: state, track: track))
                         }
                     }
                 }
@@ -433,6 +437,16 @@ private struct PlaylistView: View {
                             .help("歌单里有曲库中找不到的文件（不存在或不是 FLAC / MP3）或无法解析的行，已列在下方，不加入播放队列")
                     }
                     Spacer(minLength: 0)
+                    Button {
+                        state.beginEditingPlaylist(fileName: resolved.playlist.fileName)
+                    } label: {
+                        Label("编辑", systemImage: "pencil")
+                            .font(.system(size: 11.5))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!state.isPlaylistEditable(resolved))
+                    .help(state.playlistEditLockReason(resolved) ?? "编辑歌单：改名、调整顺序、增删曲目；保存时写入卡上 \(PlaylistReader.folderName)/\(resolved.playlist.fileName)")
                 }
                 Text("\(PlaylistReader.folderName)/\(resolved.playlist.fileName)")
                     .font(.system(size: 11.5))
@@ -525,5 +539,28 @@ private struct PlaylistIssueRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 曲目行右键「添加到歌单 → <歌单名>」（编辑中 / 无可编辑歌单时不加菜单）。
+struct AddToPlaylistContextMenu: ViewModifier {
+    @ObservedObject var state: AppState
+    let track: Track
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if state.editablePlaylists.isEmpty {
+            content
+        } else {
+            content.contextMenu {
+                Menu("添加到歌单") {
+                    ForEach(state.editablePlaylists, id: \.fileName) { playlist in
+                        Button(playlist.name) {
+                            state.quickAddToPlaylist(fileName: playlist.fileName, track: track)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

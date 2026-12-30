@@ -1,7 +1,11 @@
 import AppKit
 
-/// 应用级代理（M6）：目前只提供 Dock 图标右键菜单（播放 / 暂停、上一首、下一首）。
+/// 应用级代理（M6）：Dock 图标右键菜单（播放 / 暂停、上一首、下一首）；退出前拦截未保存的歌单草稿。
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        AppState.shared.confirmTerminationWithUnsavedDraft() ? .terminateNow : .terminateCancel
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
         menu.addItem(menuItem("播放 / 暂停", action: #selector(togglePlayPause)))

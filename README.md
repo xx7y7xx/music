@@ -6,7 +6,7 @@
 
 ## 当前状态
 
-**CLI 骨架阶段**：仅有目录结构、配置与 CLI 占位入口，业务逻辑尚未实现。另有独立的 **macOS 播放器 `MusicPlayer.app`**（SwiftUI + AVFoundation，只读播放 U 盘曲库，见下文「macOS 播放器」）。
+**CLI 骨架阶段**：仅有目录结构、配置与 CLI 占位入口，业务逻辑尚未实现。另有独立的 **macOS 播放器 `MusicPlayer.app`**（SwiftUI + AVFoundation，播放 U 盘曲库；除歌单文件 `_explaylist_data/*.m3u` 外只读，见下文「macOS 播放器」）。
 
 ## 要解决的问题
 
@@ -66,12 +66,16 @@ npm run build
 
 ## macOS 播放器（MusicPlayer.app）
 
-原生 SwiftUI + AVFoundation 的只读曲库播放器，直接播放 U 盘里的 FLAC / MP3（源码在 `player/`，与 TS CLI 互不依赖）。方案、决策与终验清单见 [`docs/plans/2026-12-27-player.md`](./docs/plans/2026-12-27-player.md)，Swift 工具链坑点见 [`docs/toolchain.md`](./docs/toolchain.md)。
+原生 SwiftUI + AVFoundation 的曲库播放器，直接播放 U 盘里的 FLAC / MP3（源码在 `player/`，与 TS CLI 互不依赖）。方案、决策与终验清单见 [`docs/plans/2026-12-27-player.md`](./docs/plans/2026-12-27-player.md)，Swift 工具链坑点见 [`docs/toolchain.md`](./docs/toolchain.md)。
 
 ### 功能
 
 - **曲库浏览**：侧栏目录树 + 专辑 / 艺术家卡片网格 + 曲目列表；全曲库搜索；「只看有问题的曲目」筛选。
-- **歌单（只读）**：侧栏顶部列出卡根 `_explaylist_data/*.m3u`（山灵 M1 Plus 导出格式：一行一条 `A:\` 反斜杠绝对路径，UTF-8）；点开按文件行序播放整个歌单（队列 = 歌单里可播放的曲目）；索引里找不到的文件（不存在或不是 FLAC / MP3）与无法解析的行会显式标灰并计数，不加入队列。**不编辑、不写回、不监听文件变化**——改 m3u 后在侧栏「…」菜单点「重新扫描」（格式依据见 [`docs/devices.md` §5](./docs/devices.md)）。
+- **歌单**：侧栏顶部列出卡根 `_explaylist_data/*.m3u`（山灵 M1 Plus 格式：一行一条 `A:\` 反斜杠绝对路径、UTF-8 无 BOM、CRLF）。点开按文件行序播放整个歌单（队列 = 歌单里可播放的曲目）；索引里找不到的文件（不存在或不是 FLAC / MP3）与无法解析的行会显式标灰并计数，不加入队列。
+  - **编辑**（写入只限 `_explaylist_data/*.m3u`）：侧栏「歌单」组 `+` 新建；歌单页「编辑」改名 / 拖拽排序 / 移除行 / 「添加曲目…」从全曲库挑选；曲目行右键「添加到歌单」快捷追加（重复添加会提示已在歌单中，不改文件）；侧栏歌单右键「删除…」。
+  - **写盘保护**：保存前校验文件名（FAT32 规则：非法字符、尾部空格 / 点、`name.m3u` ≤ 200 UTF-16、大小写不敏感查重、不允许仅大小写改名）与空歌单；用 base hash 检测外部修改（设备导出或手动改动）并拒绝覆盖；写前把原文件备份到 `~/Library/Application Support/MusicPlayer/PlaylistBackups/<yyyyMMdd-HHmmss>-<rand4>/`；临时文件 → `fsync` → 原子 `rename` → 回读校验；改名先备份再删旧；不删音频、清掉 `._` 侧车；未保存离开 / 退出会拦截。
+  - **只读锁定**：含无法解析的行或读取失败的歌单禁用编辑并说明原因。
+  - **同步工作流（卡上 m3u 为唯一事实源）**：Mac 侧改完卡上文件后，插卡在设备上「全选删除歌单 → 导入歌单」重建；不要在设备上编辑歌单或点「导出歌单」（会覆盖 / 重建卡上文件）。外部改 m3u 后在侧栏「…」菜单点「重新扫描」刷新。实测依据见 [`docs/devices.md` §5](./docs/devices.md)。
 - **问题可见性（合并口径）**：问题 = 待补项（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；曲目行角标 + 目录卡片「缺 N」+ 侧栏底部胶囊 → 问题面板（按类别计数、可定位到曲目）。
 - **播放**：FLAC / MP3（含「ID3v2 标签 + fLaC」拼接文件）；进度 / 音量 / 随机 / 列表循环 / 单曲循环；队列为所在目录自然顺序。
 - **键盘快捷键**：`Space` 播放/暂停、`M` 静音、`⌘←/→` 上/下一首、`⌥←/→` 快退/快进 5 秒、`⌘↑/↓` 音量 ±5%；沉浸页 `←/→` 快退/快进（`⇧` 30 秒）、`↑/↓` 音量（详见 [`docs/plans/2026-12-29-player-keyboard-shortcuts.md`](./docs/plans/2026-12-29-player-keyboard-shortcuts.md)）。
@@ -96,10 +100,11 @@ npm run app:open      # 打开 dist/MusicPlayer.app
 | 数据 | 位置 |
 |---|---|
 | 曲库索引缓存、内嵌封面缩略图（可再生，删掉会自动重建） | `~/Library/Caches/MusicPlayer/` |
+| 歌单改前备份（不自动清理；恢复时手动拷回卡上） | `~/Library/Application Support/MusicPlayer/PlaylistBackups/` |
 | 偏好与续播（不可再生） | `~/Library/Preferences/io.github.xx7y7xx.music.player.plist`（UserDefaults） |
 
-- **对 U 盘只读**：不写标签、不改文件名与目录结构、不联网补封面 / 歌词；歌单也只读（`_explaylist_data/*.m3u` 不写、不删、不新建），目录树里不显示该非音乐目录。
-- 不处理整轨 APE + `.cue`；不做歌单编辑 / 新建 / 排序、EQ、AirPlay、多窗口、桌面歌词；歌单只认 `.m3u`（不认 `.m3u8`、不探测 GBK、不解析 `#EXTINF`、不认 `../` 与正斜杠路径），也不记忆「上次从哪个歌单播」。
+- **对 U 盘只读（唯一例外：歌单 `.m3u`）**：不写标签、不改音频文件名与目录结构、不联网补封面 / 歌词；只可写卡根 `_explaylist_data/*.m3u`（且有备份、外部变更检测与回读校验），目录树里不显示该非音乐目录。不碰 `.m3u8`、`#EXTINF`、GBK。
+- 不处理整轨 APE + `.cue`；不做 EQ、AirPlay、多窗口、桌面歌词；不做设备双向同步、不监听文件变化、不自动保存；歌单不认 `../` 与正斜杠路径，也不记忆「上次从哪个歌单播」。
 - 启动时扫描曲库：首次读文件头 + 探测 MP3 时长约十几秒（依 U 盘速度），之后走缓存只重读新增 / 变化文件；要强制重扫可在侧栏「…」菜单点「重新扫描」或删除缓存目录。
 
 ## 不做的事

@@ -58,6 +58,41 @@ final class AppState: ObservableObject {
         return resolvedPlaylists[selectedPlaylist]
     }
 
+    // MARK: 歌单编辑（方案 B：只写 `_explaylist_data/*.m3u`）
+
+    enum PlaylistDialog: Equatable {
+        case error(title: String, message: String)
+        case confirmDelete(fileName: String)
+        case unsaved(name: String)
+    }
+
+    private enum PendingPlaylistAction {
+        case navigate([String])
+        case openPlaylist(String)
+        case openProblemCategory(ProblemCategory)
+        case locate(String)
+        case rescan
+        case chooseLibrary
+        case newPlaylist
+        case closeDraft
+    }
+
+    /// 编辑中的歌单草稿（非 nil = 主区显示 PlaylistEditorView）
+    @Published var playlistDraft: PlaylistDraft?
+    /// 错误 / 删除确认 / 未保存确认
+    @Published var playlistDialog: PlaylistDialog?
+    private var pendingPlaylistAction: PendingPlaylistAction?
+    /// 每次读卡时记录的各歌单文件 sha256（打开草稿 / 快捷添加时做外部变更检测）
+    private var playlistHashes: [String: String] = [:]
+
+    /// 有未保存的歌单修改
+    var hasUnsavedPlaylistDraft: Bool { playlistDraft?.isDirty == true }
+
+    /// 当前曲库根 URL（写盘用）
+    private var libraryRootURL: URL? {
+        index.map { URL(fileURLWithPath: $0.rootPath, isDirectory: true) }
+    }
+
     static let libraryPathKey = "libraryPath"
 
     /// 播放控制器（M2 起）：扫描完成后注入曲库索引。
@@ -86,18 +121,39 @@ final class AppState: ObservableObject {
 
     // MARK: 导航动作
 
-    /// 切到某个目录（侧栏或面包屑）；同时退出搜索与问题类别视图。
+    /// 切到某个目录（侧栏或面包屑）；同时退出搜索与问题类别视图。有未保存草稿先确认。
     func navigate(to path: [String]) {
         guard let root = index?.root, Self.folder(at: path, in: root) != nil else { return }
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .navigate(path))
+            return
+        }
+        performNavigate(to: path)
+    }
+
+    private func performNavigate(to path: [String]) {
+        guard let root = index?.root, Self.folder(at: path, in: root) != nil else { return }
+        playlistDraft = nil
         currentPath = path
         searchText = ""
         problemCategory = nil
         selectedPlaylist = nil
     }
 
-    /// 打开歌单（只读）：切到歌单视图，退出搜索 / 问题类别 / 筛选 / 问题面板。
+    /// 打开歌单：切到歌单视图，退出搜索 / 问题类别 / 筛选 / 问题面板。有未保存草稿先确认。
     func openPlaylist(fileName: String) {
+        if playlistDraft?.originalFileName == fileName { return } // 正在编辑这个歌单：留在编辑器
         guard resolvedPlaylists[fileName] != nil else { return }
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .openPlaylist(fileName))
+            return
+        }
+        performOpenPlaylist(fileName: fileName)
+    }
+
+    private func performOpenPlaylist(fileName: String) {
+        guard resolvedPlaylists[fileName] != nil else { return }
+        playlistDraft = nil
         selectedPlaylist = fileName
         searchText = ""
         problemCategory = nil
@@ -106,8 +162,17 @@ final class AppState: ObservableObject {
         showProblemPanel = false
     }
 
-    /// 从问题面板点开某个类别：主区显示该类别下全部曲目。
+    /// 从问题面板点开某个类别：主区显示该类别下全部曲目。有未保存草稿先确认。
     func openProblemCategory(_ category: ProblemCategory) {
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .openProblemCategory(category))
+            return
+        }
+        performOpenProblemCategory(category)
+    }
+
+    private func performOpenProblemCategory(_ category: ProblemCategory) {
+        playlistDraft = nil
         searchText = ""
         onlyProblems = false
         problemCategory = category
@@ -119,12 +184,25 @@ final class AppState: ObservableObject {
         problemCategory = nil
     }
 
-    /// 问题面板里的「定位」：跳到曲目所在目录、清掉筛选并高亮该行。
+    /// 问题面板里的「定位」：跳到曲目所在目录、清掉筛选并高亮该行。有未保存草稿先确认。
     func locate(relativePath: String) {
         let components = relativePath.split(separator: "/").map(String.init)
         guard !components.isEmpty else { return }
         let folderPath = Array(components.dropLast())
         if let root = index?.root, Self.folder(at: folderPath, in: root) == nil { return }
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .locate(relativePath))
+            return
+        }
+        performLocate(relativePath: relativePath)
+    }
+
+    private func performLocate(relativePath: String) {
+        let components = relativePath.split(separator: "/").map(String.init)
+        guard !components.isEmpty else { return }
+        let folderPath = Array(components.dropLast())
+        if let root = index?.root, Self.folder(at: folderPath, in: root) == nil { return }
+        playlistDraft = nil
         currentPath = folderPath
         searchText = ""
         problemCategory = nil
@@ -163,6 +241,15 @@ final class AppState: ObservableObject {
     }
 
     func chooseLibrary() {
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .chooseLibrary)
+            return
+        }
+        performChooseLibrary()
+    }
+
+    private func performChooseLibrary() {
+        playlistDraft = nil
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -189,10 +276,19 @@ final class AppState: ObservableObject {
     }
 
     func rescan() {
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .rescan)
+            return
+        }
+        performRescan()
+    }
+
+    private func performRescan() {
+        playlistDraft = nil
         if let path = currentLibraryPath, FileManager.default.fileExists(atPath: path) {
             startScan(path: path, reason: .manual)
         } else {
-            chooseLibrary()
+            performChooseLibrary()
         }
     }
 
@@ -203,14 +299,20 @@ final class AppState: ObservableObject {
             return
         }
 
+        let droppedDraft = playlistDraft != nil
+        playlistDraft = nil
+        pendingPlaylistAction = nil
+        playlistDialog = nil
+
         scanToken += 1
         let token = scanToken
         phase = .scanning
         index = nil
         playlists = []
         resolvedPlaylists = [:]
+        playlistHashes = [:]
         cacheError = nil
-        notice = nil
+        notice = droppedDraft ? "重新扫描：未保存的歌单修改已丢弃" : nil
         showProblemPanel = false
         isImmersive = false
         progress = ScanProgress(filesFound: 0, filesProcessed: 0, currentPath: "")
@@ -227,13 +329,7 @@ final class AppState: ObservableObject {
                     }
                 }
                 // 歌单文件很小：跟扫描同一后台闭包现读现对齐，不进 IndexSnapshot 缓存（m3u 改了不会陈旧）。
-                let rootURL = URL(fileURLWithPath: result.rootPath, isDirectory: true)
-                let loadedPlaylists = PlaylistReader.load(rootURL: rootURL)
-                let tracksByPath = Dictionary(uniqueKeysWithValues: result.tracks.map { ($0.relativePath, $0) })
-                var resolvedPlaylists: [String: ResolvedPlaylist] = [:]
-                for playlist in loadedPlaylists {
-                    resolvedPlaylists[playlist.fileName] = PlaylistResolver.resolve(playlist, tracksByPath: tracksByPath)
-                }
+                let snapshot = Self.playlistSnapshot(rootPath: result.rootPath, tracks: result.tracks)
                 DispatchQueue.main.async {
                     guard let self, self.scanToken == token else { return }
                     self.player.setLibrary(result)
@@ -248,10 +344,11 @@ final class AppState: ObservableObject {
                     self.showProblemPanel = false
                     self.isImmersive = false
                     self.flashTrack = nil
-                    self.playlists = loadedPlaylists
-                    self.resolvedPlaylists = resolvedPlaylists
+                    self.playlists = snapshot.playlists
+                    self.resolvedPlaylists = snapshot.resolved
+                    self.playlistHashes = snapshot.hashes
                     // 选中的歌单还在就原地刷新，不在了回目录根
-                    if let selected = self.selectedPlaylist, resolvedPlaylists[selected] == nil {
+                    if let selected = self.selectedPlaylist, snapshot.resolved[selected] == nil {
                         self.selectedPlaylist = nil
                     }
                     switch reason {
@@ -288,6 +385,332 @@ final class AppState: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: - 歌单编辑动作（方案 B）
+
+    func isPlaylistEditable(_ resolved: ResolvedPlaylist) -> Bool {
+        playlistEditLockReason(resolved) == nil
+    }
+
+    func playlistEditLockReason(_ resolved: ResolvedPlaylist) -> String? {
+        if let readError = resolved.playlist.readError {
+            return "歌单无法读取（\(readError)），已锁定为只读"
+        }
+        if resolved.rows.contains(where: { if case .invalid = $0 { return true }; return false }) {
+            return "歌单含无法解析的行，已锁定为只读（避免写回时损坏）；请先在文本编辑器里修好卡上文件"
+        }
+        return nil
+    }
+
+    /// 可快捷添加的目标歌单（编辑中 / 锁定歌单不出现）
+    var editablePlaylists: [Playlist] {
+        guard playlistDraft == nil else { return [] }
+        return playlists.filter { playlist in
+            guard let resolved = resolvedPlaylists[playlist.fileName] else { return false }
+            return isPlaylistEditable(resolved)
+        }
+    }
+
+    func beginEditingPlaylist(fileName: String) {
+        guard let resolved = resolvedPlaylists[fileName] else { return }
+        if let reason = playlistEditLockReason(resolved) {
+            playlistDialog = .error(title: "无法编辑", message: reason)
+            return
+        }
+        guard let baseHash = playlistHashes[fileName] else {
+            playlistDialog = .error(title: "无法编辑", message: "读取卡上歌单的哈希失败，请重新扫描后再试。")
+            return
+        }
+        guard let draft = PlaylistDraft(playlist: resolved.playlist, baseHash: baseHash) else {
+            playlistDialog = .error(title: "无法编辑", message: "这个歌单无法转成可编辑草稿。")
+            return
+        }
+        playlistDraft = draft
+        selectedPlaylist = fileName
+        searchText = ""
+        problemCategory = nil
+        onlyProblems = false
+        flashTrack = nil
+        showProblemPanel = false
+    }
+
+    func requestNewPlaylist() {
+        guard index != nil else { return }
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .newPlaylist)
+        } else {
+            beginNewPlaylist()
+        }
+    }
+
+    private func beginNewPlaylist() {
+        guard index != nil else { return }
+        playlistDraft = PlaylistDraft(name: defaultNewPlaylistName())
+        selectedPlaylist = nil
+        searchText = ""
+        problemCategory = nil
+        onlyProblems = false
+        flashTrack = nil
+        showProblemPanel = false
+    }
+
+    private func defaultNewPlaylistName() -> String {
+        let base = "新建歌单"
+        let existing = Set(playlists.map { $0.name.lowercased() })
+        if !existing.contains(base.lowercased()) { return base }
+        var n = 2
+        while existing.contains("\(base) \(n)".lowercased()) { n += 1 }
+        return "\(base) \(n)"
+    }
+
+    func updateDraftName(_ name: String) {
+        guard var draft = playlistDraft else { return }
+        draft.name = name
+        playlistDraft = draft
+    }
+
+    func addTrackToDraft(_ track: Track) {
+        guard var draft = playlistDraft else { return }
+        do {
+            try draft.append(relativePath: track.relativePath)
+            playlistDraft = draft
+        } catch {
+            playlistDialog = .error(title: "无法添加", message: Self.message(for: error))
+        }
+    }
+
+    func removeDraftRow(at index: Int) {
+        guard var draft = playlistDraft, draft.rows.indices.contains(index) else { return }
+        draft.remove(at: index)
+        playlistDraft = draft
+    }
+
+    func moveDraftRows(fromOffsets: IndexSet, toOffset: Int) {
+        guard var draft = playlistDraft else { return }
+        draft.move(fromOffsets: fromOffsets, toOffset: toOffset)
+        playlistDraft = draft
+    }
+
+    /// 保存当前草稿；成功则退出编辑、刷新歌单并选中写出的文件
+    func saveEditingPlaylist() {
+        _ = saveDraft()
+    }
+
+    @discardableResult
+    private func saveDraft() -> Bool {
+        guard let draft = playlistDraft else { return false }
+        guard let index, let rootURL = libraryRootURL else {
+            playlistDialog = .error(title: "保存失败", message: "曲库尚未就绪，无法写盘。")
+            return false
+        }
+        let existing = playlists.map(\.fileName)
+        let libraryPaths = Set(index.tracks.map(\.relativePath))
+        do {
+            let savedFileName = try PlaylistStore.save(
+                draft: draft,
+                rootURL: rootURL,
+                existingFileNames: existing,
+                libraryPaths: libraryPaths,
+                backupRoot: PlaylistStore.defaultBackupRootURL()
+            )
+            playlistDraft = nil
+            pendingPlaylistAction = nil
+            reloadPlaylists()
+            selectedPlaylist = savedFileName
+            searchText = ""
+            problemCategory = nil
+            onlyProblems = false
+            flashTrack = nil
+            showProblemPanel = false
+            notice = "已保存到 \(PlaylistReader.folderName)/\(savedFileName)；在设备上「全选删除歌单」后点「导入歌单」生效"
+            return true
+        } catch {
+            playlistDialog = .error(title: "保存失败", message: Self.message(for: error))
+            return false
+        }
+    }
+
+    /// 取消编辑：有未保存改动先确认
+    func cancelEditingPlaylist() {
+        guard let draft = playlistDraft else { return }
+        if draft.isDirty {
+            promptUnsaved(action: .closeDraft)
+        } else {
+            playlistDraft = nil
+        }
+    }
+
+    func requestDeletePlaylist(fileName: String) {
+        if playlistDraft?.originalFileName == fileName {
+            playlistDialog = .error(title: "无法删除", message: "这个歌单正在编辑中，请先保存或取消编辑，再删除。")
+            return
+        }
+        playlistDialog = .confirmDelete(fileName: fileName)
+    }
+
+    func confirmDeletePlaylist(fileName: String) {
+        playlistDialog = nil
+        guard let rootURL = libraryRootURL else { return }
+        do {
+            _ = try PlaylistStore.delete(
+                fileName: fileName,
+                rootURL: rootURL,
+                backupRoot: PlaylistStore.defaultBackupRootURL()
+            )
+            if selectedPlaylist == fileName { selectedPlaylist = nil }
+            reloadPlaylists()
+            let name = (fileName as NSString).deletingPathExtension
+            notice = "已删除歌单「\(name)」（原文件已备份到本机 PlaylistBackups）；设备里的旧歌单需在设备上「全选删除歌单」后重新导入"
+        } catch {
+            playlistDialog = .error(title: "删除失败", message: Self.message(for: error))
+        }
+    }
+
+    /// 曲目行右键「添加到歌单」：立即读改写卡上文件（校验 hash 防过期）
+    func quickAddToPlaylist(fileName: String, track: Track) {
+        guard playlistDraft == nil else { return }
+        guard let index, let rootURL = libraryRootURL else { return }
+        guard let resolved = resolvedPlaylists[fileName], isPlaylistEditable(resolved) else { return }
+        let currentHash = (try? PlaylistStore.hashOfFile(rootURL: rootURL, fileName: fileName)) ?? nil
+        guard let currentHash, currentHash == playlistHashes[fileName] else {
+            reloadPlaylists()
+            notice = "卡上歌单已变化，已刷新，请重试"
+            return
+        }
+        guard var draft = PlaylistDraft(playlist: resolved.playlist, baseHash: currentHash) else {
+            playlistDialog = .error(title: "无法添加", message: "这个歌单已锁定为只读（含无法解析的行）。")
+            return
+        }
+        if draft.rows.contains(where: { $0.relativePath == track.relativePath }) {
+            notice = "「\(track.title ?? track.fileName)」已在歌单「\(draft.name)」中"
+            return
+        }
+        do {
+            try draft.append(relativePath: track.relativePath)
+            let savedFileName = try PlaylistStore.save(
+                draft: draft,
+                rootURL: rootURL,
+                existingFileNames: playlists.map(\.fileName),
+                libraryPaths: Set(index.tracks.map(\.relativePath)),
+                backupRoot: PlaylistStore.defaultBackupRootURL()
+            )
+            reloadPlaylists()
+            let name = (savedFileName as NSString).deletingPathExtension
+            notice = "已添加到歌单「\(name)」；在设备上「全选删除歌单」后点「导入歌单」生效"
+        } catch {
+            playlistDialog = .error(title: "添加失败", message: Self.message(for: error))
+        }
+    }
+
+    // MARK: 歌单弹窗（确认 / 错误 / 未保存）
+
+    func clearPlaylistDialog() {
+        playlistDialog = nil
+    }
+
+    func cancelPendingPlaylistAlert() {
+        pendingPlaylistAction = nil
+        playlistDialog = nil
+    }
+
+    func discardPendingPlaylistAction() {
+        let action = pendingPlaylistAction
+        pendingPlaylistAction = nil
+        playlistDialog = nil
+        playlistDraft = nil
+        if let action { performPending(action) }
+    }
+
+    func savePendingPlaylistAction() {
+        guard let action = pendingPlaylistAction else {
+            playlistDialog = nil
+            return
+        }
+        pendingPlaylistAction = nil
+        guard saveDraft() else { return } // 失败：草稿保留，error dialog 已设置
+        playlistDialog = nil
+        performPending(action)
+    }
+
+    private func promptUnsaved(action: PendingPlaylistAction) {
+        pendingPlaylistAction = action
+        playlistDialog = .unsaved(name: playlistDraft?.name ?? "")
+    }
+
+    private func performPending(_ action: PendingPlaylistAction) {
+        switch action {
+        case .navigate(let path): performNavigate(to: path)
+        case .openPlaylist(let fileName): performOpenPlaylist(fileName: fileName)
+        case .openProblemCategory(let category): performOpenProblemCategory(category)
+        case .locate(let relativePath): performLocate(relativePath: relativePath)
+        case .rescan: performRescan()
+        case .chooseLibrary: performChooseLibrary()
+        case .newPlaylist: beginNewPlaylist()
+        case .closeDraft: playlistDraft = nil
+        }
+    }
+
+    /// 退出 app 前调用（AppDelegate）：有未保存草稿时弹 NSAlert；返回 true = 可以退出
+    func confirmTerminationWithUnsavedDraft() -> Bool {
+        guard let draft = playlistDraft, draft.isDirty else {
+            playlistDraft = nil
+            return true
+        }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "歌单「\(draft.name)」有未保存的修改"
+        alert.informativeText = "退出前要保存吗？不保存将丢失本次修改。"
+        alert.addButton(withTitle: "保存")
+        alert.addButton(withTitle: "丢弃更改")
+        alert.addButton(withTitle: "取消")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            return saveDraft()
+        case .alertSecondButtonReturn:
+            playlistDraft = nil
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func message(for error: Error) -> String {
+        if let localized = error as? LocalizedError, let description = localized.errorDescription {
+            return description
+        }
+        return error.localizedDescription
+    }
+
+    /// 只重读歌单（不重扫全库）：保存 / 快捷添加 / 删除后调用
+    func reloadPlaylists() {
+        guard let index else { return }
+        let snapshot = Self.playlistSnapshot(rootPath: index.rootPath, tracks: index.tracks)
+        playlists = snapshot.playlists
+        resolvedPlaylists = snapshot.resolved
+        playlistHashes = snapshot.hashes
+        if let selected = selectedPlaylist, snapshot.resolved[selected] == nil {
+            selectedPlaylist = nil
+        }
+    }
+
+    /// 读卡根 `_explaylist_data/*.m3u` + 各文件 sha256 + 与曲库索引对齐
+    private static func playlistSnapshot(
+        rootPath: String,
+        tracks: [Track]
+    ) -> (playlists: [Playlist], resolved: [String: ResolvedPlaylist], hashes: [String: String]) {
+        let rootURL = URL(fileURLWithPath: rootPath, isDirectory: true)
+        let loaded = PlaylistReader.load(rootURL: rootURL)
+        let tracksByPath = Dictionary(uniqueKeysWithValues: tracks.map { ($0.relativePath, $0) })
+        var resolved: [String: ResolvedPlaylist] = [:]
+        var hashes: [String: String] = [:]
+        for playlist in loaded {
+            resolved[playlist.fileName] = PlaylistResolver.resolve(playlist, tracksByPath: tracksByPath)
+            if let hash = (try? PlaylistStore.hashOfFile(rootURL: rootURL, fileName: playlist.fileName)) ?? nil {
+                hashes[playlist.fileName] = hash
+            }
+        }
+        return (loaded, resolved, hashes)
     }
 
     // MARK: - U 盘拔插（M6）

@@ -101,7 +101,9 @@ struct ToolbarView: View {
                 TextField("搜索标题、歌手、专辑或文件名", text: $state.searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12.5))
+                    .disabled(state.playlistDraft != nil)
                     .onChange(of: state.searchText) { _, newValue in
+                        guard state.playlistDraft == nil else { return }
                         if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             state.problemCategory = nil
                             state.selectedPlaylist = nil
@@ -122,6 +124,7 @@ struct ToolbarView: View {
             .frame(maxWidth: 380)
             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.1)))
+            .opacity(state.playlistDraft != nil ? 0.45 : 1)
 
             Button {
                 state.onlyProblems.toggle()
@@ -145,8 +148,8 @@ struct ToolbarView: View {
         .frame(height: 44)
     }
 
-    /// 问题类别视图与歌单视图都不吃「只看有问题的曲目」筛选
+    /// 问题类别视图、歌单视图与歌单编辑态都不吃「只看有问题的曲目」筛选
     private var toggleDisabled: Bool {
-        state.problemCategory != nil || state.currentPlaylist != nil
+        state.problemCategory != nil || state.currentPlaylist != nil || state.playlistDraft != nil
     }
 }

@@ -23,6 +23,91 @@ struct RootView: View {
                 }
             }
         }
+        .alert(errorTitle, isPresented: errorBinding, presenting: errorPayload) { _ in
+            Button("好") { state.clearPlaylistDialog() }
+        } message: { payload in
+            Text(payload.message)
+        }
+        .confirmationDialog(
+            unsavedTitle,
+            isPresented: unsavedBinding,
+            presenting: unsavedName
+        ) { _ in
+            Button("保存") { state.savePendingPlaylistAction() }
+            Button("丢弃更改", role: .destructive) { state.discardPendingPlaylistAction() }
+            Button("取消", role: .cancel) { state.cancelPendingPlaylistAlert() }
+        } message: { _ in
+            Text("不保存将丢失本次修改。")
+        }
+        .confirmationDialog(
+            deleteTitle,
+            isPresented: deleteBinding,
+            presenting: deleteFileName
+        ) { fileName in
+            Button("删除", role: .destructive) { state.confirmDeletePlaylist(fileName: fileName) }
+            Button("取消", role: .cancel) { state.cancelPendingPlaylistAlert() }
+        } message: { fileName in
+            Text("只删卡上 \(PlaylistReader.folderName)/\(fileName)（删除前先备份到本机 PlaylistBackups），不删音频文件。设备里的旧歌单需在设备上「全选删除歌单」后重新导入。")
+        }
+    }
+
+    // MARK: 歌单弹窗（错误 / 未保存确认 / 删除确认）
+
+    private var errorPayload: (title: String, message: String)? {
+        if case .error(let title, let message) = state.playlistDialog {
+            return (title, message)
+        }
+        return nil
+    }
+
+    private var errorTitle: String {
+        errorPayload?.title ?? ""
+    }
+
+    private var errorBinding: Binding<Bool> {
+        Binding(
+            get: { errorPayload != nil },
+            set: { newValue in
+                if !newValue, case .error = state.playlistDialog { state.clearPlaylistDialog() }
+            }
+        )
+    }
+
+    private var unsavedName: String? {
+        if case .unsaved(let name) = state.playlistDialog { return name }
+        return nil
+    }
+
+    private var unsavedTitle: String {
+        "歌单「\(unsavedName ?? "")」有未保存的修改"
+    }
+
+    private var unsavedBinding: Binding<Bool> {
+        Binding(
+            get: { unsavedName != nil },
+            set: { newValue in
+                if !newValue, case .unsaved = state.playlistDialog { state.playlistDialog = nil }
+            }
+        )
+    }
+
+    private var deleteFileName: String? {
+        if case .confirmDelete(let fileName) = state.playlistDialog { return fileName }
+        return nil
+    }
+
+    private var deleteTitle: String {
+        let name = ((deleteFileName ?? "") as NSString).deletingPathExtension
+        return "删除歌单「\(name)」？"
+    }
+
+    private var deleteBinding: Binding<Bool> {
+        Binding(
+            get: { deleteFileName != nil },
+            set: { newValue in
+                if !newValue, case .confirmDelete = state.playlistDialog { state.playlistDialog = nil }
+            }
+        )
     }
 
     // MARK: U 盘拔出（M6）
