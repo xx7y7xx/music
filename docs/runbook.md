@@ -105,7 +105,7 @@
 4. **缺封面** → 按 §4：同目录 jpg → MB/CAA（先用目录号/曲目表定 RG）→ iTunes（低置信人工确认）→ Deezer → 留空。
 5. **缺歌词** → 按 §5 人工放同名 `.lrc`；不自动联网补。
 6. **写盘纪律**：只补空缺；写前快照（`exiftool -j`）→ 写 → 校验 PCM MD5 → exiftool 回读核对。
-7. **验收抽检**：MusicPlayer.app + 随身听；新字段 / 换设备先对照 `docs/devices.md`（§5 新设备验证流程）。
+7. **验收抽检**：MusicPlayer.app + 随身听；新字段 / 换设备先对照 `docs/devices.md`（§6 新设备验证流程）。
 
 ## 7. 维护本文件（必须遵守）
 
