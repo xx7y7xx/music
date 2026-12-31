@@ -1,0 +1,375 @@
+{
+ "generatedAt": "2026-12-30T23:48:11+08:00",
+ "cache": {
+  "path": "/Users/chenyang/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json",
+  "mtime": "2026-12-30T23:47:29+08:00",
+  "schemaVersion": 2,
+  "rootPath": "/Volumes/NO NAME",
+  "tracks": 1446
+ },
+ "panelCounts": {
+  "title": 1,
+  "artist": 1,
+  "album": 0,
+  "year": 67,
+  "trackNumber": 73,
+  "cover": 58,
+  "lyrics": 1272,
+  "genre": 927
+ },
+ "expected": {
+  "title": 1,
+  "artist": 1,
+  "album": 0,
+  "year": 67,
+  "trackNumber": 73,
+  "cover": 58,
+  "lyrics": 1272,
+  "genre": 927
+ },
+ "allMatched": true,
+ "deltaFromBeforeS1": {
+  "title": "15→1",
+  "artist": "15→1",
+  "album": "14→0",
+  "year": "81→67",
+  "trackNumber": "87→73",
+  "cover": "64→58",
+  "lyrics": "1272→1272",
+  "genre": "927→927"
+ },
+ "hardDefects": {
+  "before": 98,
+  "now": 92,
+  "correction": "先前计划估的 98→84 有误：S1 里 8 首仍无可用正面封面，仍算硬缺陷（cover 计入），实际 98→92",
+  "groups": {
+   "S2_cover_mb_error": {
+    "count": 33,
+    "tracks": [
+     "Backstreet Boys(后街男孩)/2005 - 2HOT/01 - Incomplete.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac",
+     "Linkin Park/LINKIN PARK - Blackout.flac",
+     "Linkin Park/LINKIN PARK - Breaking the Habit.flac",
+     "Linkin Park/Linkin Park - Leave out All the Rest (Live).flac",
+     "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac",
+     "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac",
+     "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac",
+     "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac",
+     "Westlife（西城男孩）/Westlife - Miss You Nights.flac",
+     "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac",
+     "Westlife（西城男孩）/Westlife - That's What It's All About.flac",
+     "Westlife（西城男孩）/Westlife - The Rose.flac",
+     "动力火车/动力火车 - Opening.flac",
+     "动力火车/动力火车 - 我不知道 (Live).flac",
+     "动力火车/动力火车 - 热情的沙漠 (Live).flac",
+     "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac",
+     "许巍/2005 - 礼物(纪念张炬)/09 - 光明之门.flac",
+     "谢霆锋/谢霆锋-只要为你活一天.flac",
+     "谢霆锋/谢霆锋-因为爱所以爱.flac",
+     "谢霆锋/谢霆锋-怯-容祖儿.flac",
+     "谢霆锋/谢霆锋-我们这里还有鱼.flac",
+     "谢霆锋/谢霆锋-爱.flac",
+     "谢霆锋/谢霆锋-穿越火线.flac",
+     "谢霆锋/谢霆锋-要我怎么忘了他.flac",
+     "谢霆锋/谢霆锋-谢谢你的爱1999.flac",
+     "谢霆锋/谢霆锋-非走不可-谢霆锋.flac"
+    ]
+   },
+   "S3_cover_no_image": {
+    "count": 25,
+    "tracks": [
+     "Backstreet Boys(后街男孩)/2009 - Bigger/01 - Bigger.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac",
+     "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac",
+     "Linkin Park/2012 - Lies Greed Misery/01 - Lies Greed Misery.flac",
+     "Linkin Park/LINKIN PARK - Crawling.flac",
+     "Westlife（西城男孩）/2001 - Queen of My Heart/03 - Reason for Living.flac",
+     "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+     "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+     "Westlife（西城男孩）/Westlife - You Make Me Feel.flac",
+     "动力火车/动力火车 - happy by your side (Live).flac",
+     "动力火车/动力火车 - 不甘心不放手 (Live).flac",
+     "动力火车/动力火车 - 你怎么舍得我难过 (Live).flac",
+     "动力火车/动力火车 - 动力火车.flac",
+     "动力火车/动力火车 - 单程车票 (Live).flac",
+     "动力火车/动力火车 - 地老地老地老天荒天荒 (Live).flac",
+     "动力火车/动力火车 - 无情的情书 (Live).flac",
+     "许巍/许巍 - 星空 (Live).flac",
+     "许巍/许巍 - 童话梦.flac",
+     "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+     "谢霆锋/谢霆锋-无声仿有声.flac",
+     "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+     "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac",
+     "谢霆锋/谢霆锋-罪人.flac",
+     "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac"
+    ]
+   },
+   "S4_year_track_only": {
+    "count": 33,
+    "tracks": [
+     "Cooper PlayList/Owl City - When Can I See You Again.mp3",
+     "Cooper PlayList/Roary - Reach.mp3",
+     "Cooper PlayList/Shakira - Try Everything.mp3",
+     "Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3",
+     "Cooper PlayList/韩红 - 天路.mp3",
+     "Daft Punk/Daft Punk - Da Funk.flac",
+     "Daft Punk/Daft Punk - One More Time (Short Radio Edit).flac",
+     "Daft Punk/Daft Punk - Something About Us (Love Theme From Interstella 5555 Love Theme from Interstella 5555).flac",
+     "Daft Punk/Daft Punk - The Game Has Changed.flac",
+     "Owl City/2014-The Best of Owl City/03. Shooting Star.mp3",
+     "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Money (Remaster)).flac",
+     "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Us And Them.flac",
+     "Westlife（西城男孩）/Westlife - Everyboody Knows.flac",
+     "Westlife（西城男孩）/Westlife - Let's Make Tonight Special.flac",
+     "动力火车/动力火车 - 当 (Live).flac",
+     "动力火车/迪克牛仔、动力火车 - 一样的月光.flac",
+     "许巍/许巍 - 世外桃源 (Live).flac",
+     "许巍/许巍 - 两天 (Live).flac",
+     "许巍/许巍 - 在别处 (Live).flac",
+     "谢霆锋/谢霆锋-Your_Song(Live).flac",
+     "谢霆锋/谢霆锋-不是定理.flac",
+     "谢霆锋/谢霆锋-够了没有(Live).flac",
+     "谢霆锋/谢霆锋-对付我.flac",
+     "谢霆锋/谢霆锋-异想天开.flac",
+     "谢霆锋/谢霆锋-我存在.flac",
+     "谢霆锋/谢霆锋-漫漫人生路-(电影《决战食神》宣传主题曲)-钟镇涛.flac",
+     "谢霆锋/谢霆锋-潜龙勿用.flac",
+     "谢霆锋/谢霆锋-玉蝴蝶.flac",
+     "谢霆锋/谢霆锋-等(Live).flac",
+     "谢霆锋/谢霆锋-继续唱(Live).flac",
+     "谢霆锋/谢霆锋-让我们走下去(电影《一生一世》主题曲)-容祖儿.flac",
+     "谢霆锋/谢霆锋-谢谢你的爱.flac",
+     "谢霆锋/谢霆锋-香水.flac"
+    ]
+   },
+   "S5_misc": {
+    "count": 1,
+    "tracks": [
+     "Linkin Park/Linkin Park、Bun B - Roads Untraveled - 混音版.flac"
+    ]
+   }
+  },
+  "composition": [
+   {
+    "missing": [
+     "cover",
+     "trackNumber",
+     "year"
+    ],
+    "count": 41
+   },
+   {
+    "missing": [
+     "trackNumber",
+     "year"
+    ],
+    "count": 25
+   },
+   {
+    "missing": [
+     "cover"
+    ],
+    "count": 17
+   },
+   {
+    "missing": [
+     "trackNumber"
+    ],
+    "count": 7
+   },
+   {
+    "missing": [
+     "year"
+    ],
+    "count": 1
+   },
+   {
+    "missing": [
+     "artist",
+     "title"
+    ],
+    "count": 1
+   }
+  ]
+ },
+ "s1Readback": [
+  {
+   "path": "动力火车/动力火车 - happy by your side (Live).flac",
+   "title": "Happy By Your Side",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 3,
+   "discNumberOnDisk": "1",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 不甘心不放手 (Live).flac",
+   "title": "不甘心不放手",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 3,
+   "discNumberOnDisk": "2",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 你怎么舍得我难过 (Live).flac",
+   "title": "你怎么舍得我难过",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 1,
+   "discNumberOnDisk": "2",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 动力火车.flac",
+   "title": "动力火车",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 8,
+   "discNumberOnDisk": "2",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 单程车票 (Live).flac",
+   "title": "单程车票",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 2,
+   "discNumberOnDisk": "1",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 地老地老地老天荒天荒 (Live).flac",
+   "title": "地老地老地老天荒天荒",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 4,
+   "discNumberOnDisk": "2",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "动力火车/动力火车 - 无情的情书 (Live).flac",
+   "title": "无情的情书",
+   "artist": "动力火车",
+   "album": "LIVE暴风现场",
+   "year": 1998,
+   "trackNumber": 7,
+   "discNumberOnDisk": "2",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "许巍/许巍 - 南无观世音菩萨.flac",
+   "title": "南无观世音菩萨",
+   "artist": "许巍",
+   "album": "南无观世音菩萨",
+   "year": 2006,
+   "trackNumber": 1,
+   "discNumberOnDisk": "-",
+   "cover": true,
+   "missingNow": []
+  },
+  {
+   "path": "许巍/许巍 - 喜悦 (Live).flac",
+   "title": "喜悦",
+   "artist": "许巍",
+   "album": "此时此刻演唱会 LIVE纪录辑",
+   "year": 2014,
+   "trackNumber": 11,
+   "discNumberOnDisk": "1",
+   "cover": true,
+   "missingNow": []
+  },
+  {
+   "path": "许巍/许巍 - 喝茶去 (Live).flac",
+   "title": "喝茶去",
+   "artist": "许巍",
+   "album": "此时此刻演唱会 LIVE纪录辑",
+   "year": 2014,
+   "trackNumber": 9,
+   "discNumberOnDisk": "1",
+   "cover": true,
+   "missingNow": []
+  },
+  {
+   "path": "许巍/许巍 - 故事 (Live).flac",
+   "title": "故事",
+   "artist": "许巍",
+   "album": "此时此刻演唱会 LIVE纪录辑",
+   "year": 2014,
+   "trackNumber": 10,
+   "discNumberOnDisk": "1",
+   "cover": true,
+   "missingNow": []
+  },
+  {
+   "path": "许巍/许巍 - 童话梦.flac",
+   "title": "童话梦",
+   "artist": "石头乐队",
+   "album": "红星一号",
+   "year": 1995,
+   "trackNumber": 3,
+   "discNumberOnDisk": "-",
+   "cover": false,
+   "missingNow": [
+    "cover"
+   ]
+  },
+  {
+   "path": "许巍/许巍 - 逍遥行 (Live).flac",
+   "title": "逍遥行",
+   "artist": "许巍",
+   "album": "此时此刻演唱会 LIVE纪录辑",
+   "year": 2014,
+   "trackNumber": 6,
+   "discNumberOnDisk": "2",
+   "cover": true,
+   "missingNow": []
+  },
+  {
+   "path": "许巍/许巍 - 那一年 (Live).flac",
+   "title": "那一年",
+   "artist": "许巍",
+   "album": "此时此刻演唱会 LIVE纪录辑",
+   "year": 2014,
+   "trackNumber": 2,
+   "discNumberOnDisk": "2",
+   "cover": true,
+   "missingNow": []
+  }
+ ],
+ "discNumberNote": "磁盘上 discnumber 已写入（exiftool 读回 1/2）；播放器缓存 schema 无 discNumber 字段（0 首带该键），故缓存/面板看不到碟号"
+}

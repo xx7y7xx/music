@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 标题 / 歌手 / 专辑 / 曲序 | — 未系统测 | ✅ 读 v2.3 / v2.4 | — |
 | 封面 | — 待实测 | ✅ FLAC PICTURE / MP3 APIC | 老设备对大封面可能不显示或卡顿，见 `docs/research/2026-12-28-p4-apply.md` 遗留风险 |
-| 流派 | — 未测 | ✅ 读 TCON | 空串 / 纯空白 / 字面 `None` 算缺失（`TagNormalizer`） |
+| 流派 | — 未测 | ✅ 读 MP3 `TCON`（`ID3Reader.swift:103`）与 FLAC Vorbis `GENRE`（`FlacMetadataReader.swift:161`；无则取前置 ID3 `prefix.genre`，同文件 `:175`） | 空串 / 纯空白 / 字面 `None` 算缺失（`TagNormalizer`）。2026-12-31 缓存实证：519 首有流派中 404 首是 FLAC；双标签特例 LP《Leave out All the Rest (Live)》（Genre 只在 `ID3v2_3`）也被读出 |
 | 歌词 `.lrc` | — 不适用 | ✅ 同名 `.lrc`（UTF-8 / UTF-16 / GBK 探测） | 不是标签字段 |
 
 ## 4. 怎么查随身听品牌 / 型号

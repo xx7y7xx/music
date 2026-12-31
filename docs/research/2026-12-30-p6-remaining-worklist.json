@@ -1,0 +1,3280 @@
+{
+ "schemaVersion": 1,
+ "title": "Phase 6 剩余硬缺陷工作单（P5 之后；不含歌词/流派）",
+ "generatedAt": "2026-12-30T23:10:29+08:00",
+ "plan": "docs/plans/2026-12-30-p6-remaining-fixes.md",
+ "prevPhase": {
+  "plan": "docs/plans/2026-12-28-p5-remaining-fixes.md",
+  "worklist": "docs/research/2026-12-28-p5-remaining-worklist.json",
+  "note": "P5 结束于 §13：cover 284→64、year 89→81（T4 写回 TYER）、track 87；本轮以本文件为唯一工作清单，12-28 工作单（300 首口径）不再使用。"
+ },
+ "source": {
+  "libraryRoot": "/Volumes/NO NAME",
+  "totalTracks": 1446,
+  "problemTrackCount": 1440,
+  "problemTrackCountSource": "问题面板截图（2026-12-30 23:06），缓存 schema 无 genre 字段",
+  "indexCache": "/Users/chenyang/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json",
+  "indexSchemaVersion": 2,
+  "indexGeneratedAt": "2026-12-30T22:59:31+08:00",
+  "localDerivedInputs": [
+   "out/p5/mbcaa_probe.json"
+  ]
+ },
+ "panelCounts": {
+  "parseIssue": 0,
+  "untagged": 14,
+  "title": 15,
+  "artist": 15,
+  "album": 14,
+  "year": 81,
+  "trackNumber": 87,
+  "genre": 927,
+  "cover": 64,
+  "lyrics": 1272
+ },
+ "progressSinceP5Start": {
+  "note": "P5 起点（12-28，p5 §2）→ 现在（2026-12-30 22:59 缓存 / 23:06 面板）；P5 结束（§13）时即已到当前值，本轮开始前无变化",
+  "cover": {
+   "p5Start": 284,
+   "now": 64
+  },
+  "year": {
+   "p5Start": 89,
+   "now": 81
+  },
+  "trackNumber": {
+   "p5Start": 87,
+   "now": 87
+  },
+  "title": {
+   "p5Start": 15,
+   "now": 15
+  },
+  "artist": {
+   "p5Start": 15,
+   "now": 15
+  },
+  "album": {
+   "p5Start": 14,
+   "now": 14
+  },
+  "genre": {
+   "p5Start": 927,
+   "now": 927
+  },
+  "lyrics": {
+   "p5Start": 1272,
+   "now": 1272
+  }
+ },
+ "hardDefects": {
+  "uniqueTracks": 98,
+  "coverMissing": 64,
+  "fieldMissing": 89,
+  "note": "硬缺陷 = 缺标题/歌手/专辑/年份/曲序/封面 至少一项，按曲目去重；不含缺歌词（1272，既定不做）与缺流派（927，既定不做）；与面板 1,440 的差即这两类。",
+  "composition": [
+   {
+    "missing": [
+     "cover",
+     "trackNumber",
+     "year"
+    ],
+    "count": 41
+   },
+   {
+    "missing": [
+     "trackNumber",
+     "year"
+    ],
+    "count": 25
+   },
+   {
+    "missing": [
+     "album",
+     "artist",
+     "cover",
+     "title",
+     "trackNumber",
+     "year"
+    ],
+    "count": 14
+   },
+   {
+    "missing": [
+     "cover"
+    ],
+    "count": 9
+   },
+   {
+    "missing": [
+     "trackNumber"
+    ],
+    "count": 7
+   },
+   {
+    "missing": [
+     "artist",
+     "title"
+    ],
+    "count": 1
+   },
+   {
+    "missing": [
+     "year"
+    ],
+    "count": 1
+   }
+  ],
+  "taskUnion": {
+   "note": "98 = S1 14 ∪ S2 33 ∪ S3 17 ∪ S4 74 ∪ S5 1；同一首可进多个任务，重叠如下",
+   "S2_and_S4": 27,
+   "S3_and_S4": 14,
+   "S4_only": 33
+  }
+ },
+ "legend": {
+  "missing": "播放器口径待补项：title/artist/album/year/trackNumber（空串、纯空白算缺失）+ cover（无内嵌封面且同目录无 jpg）；不含 lyrics 与 genre。",
+  "probeResult": "P5 §13 的 MusicBrainz release-group 探测结果（out/p5/mbcaa_probe.json）：mb_error = MB 503，未定不是无匹配；no_mb_match = MB 无匹配；caa_404 = 有 RG 但 CAA 无正面图；untagged_skipped = P5 跳过无标签 14 首；null = 不在 probe 里。",
+  "overlap": "同一首可出现在多个任务里（例如 S2/S3 里缺封面的 50 首多数也缺年份/曲序 → 也在 S4）。"
+ },
+ "tasks": [
+  {
+   "id": "S1",
+   "title": "无标签 14 首：核实身份后补全六项 + 封面（P5 T3b，原默认留空，本轮改为核实）",
+   "count": 14,
+   "priority": 1,
+   "how": "只读核实：P2 的 out/p2/acoustid.jsonl 里 13/14 首有 AcoustID 指纹分 0.95–1.00 及 recording id（results[].recordings 为空，当时没跟进）；拿这些 id 查 MusicBrainz recording/release，并与 release 曲目表核对（Live 版归属哪张现场专辑不能凭歌名猜）。《南无观世音菩萨》无指纹结果，单独核实。出逐首对照表交用户确认后才写。",
+   "accept": "按 AGENTS.md：L3 人工确认后才写；写前快照、写后校验音频流；不改文件名/目录结构。预期面板：缺标题/歌手 15→1、缺专辑 14→0、缺年份 81→67、缺曲序 87→73、缺封面 64→50。",
+   "tracks": [
+    {
+     "path": "动力火车/动力火车 - happy by your side (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 不甘心不放手 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 你怎么舍得我难过 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 动力火车.flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 单程车票 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 地老地老地老天荒天荒 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 无情的情书 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 南无观世音菩萨.flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 喜悦 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 喝茶去 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 故事 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 童话梦.flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 逍遥行 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 那一年 (Live).flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": null,
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "title",
+      "artist",
+      "album",
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "untagged_skipped",
+     "probeGroup": null
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "title": "封面 mb_error 33 首（25 组）：MB 503 慢速重试收尾（P5 §13 遗留）",
+   "count": 33,
+   "priority": 2,
+   "how": "对 25 组重跑 MusicBrainz release-group 搜索（≥2.2s 间隔 + 503 退避，mb_error 单列）→ CAA front-500；命中后按 runbook §4 用 release 曲目表 / 目录号核对再出 review 页。多为精选/论坛资源/演唱会，预期只有正式发行那几组能落地。",
+   "accept": "写前 dry-run + 用户确认；写前快照、写后校验 STREAMINFO md5_signature 不变。",
+   "groups": [
+    {
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "count": 6,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac"
+     ]
+    },
+    {
+     "artist": "游戏原声",
+     "album": "CS音乐 (CS Movies Cool)",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac"
+     ]
+    },
+    {
+     "artist": "Backstreet Boys",
+     "album": "2HOT",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/2005 - 2HOT/01 - Incomplete.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "FIFA 11",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Blackout.flac"
+     ]
+    },
+    {
+     "artist": "日韩游戏",
+     "album": "劲舞团歌曲5",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Breaking the Habit.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "Leave Out All the Rest disc2",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Linkin Park/Linkin Park - Leave out All the Rest (Live).flac"
+     ]
+    },
+    {
+     "artist": "Various Artists",
+     "album": "RollingStone The 500 Greatest Songs Of All Time.",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac"
+     ]
+    },
+    {
+     "artist": "Pink Floyd",
+     "album": "Oakland Colliseum 9-5-77",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac"
+     ]
+    },
+    {
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac"
+     ]
+    },
+    {
+     "artist": "Westlife",
+     "album": "磨坊高品质音乐论坛-MOOFEEL.COM",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "真爱无敌",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Miss You Nights.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "音乐天堂 世界上最动听的歌",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "1999-2003非专辑发行歌曲全集",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - That's What It's All About.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "Magic Ballads",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - The Rose.flac"
+     ]
+    },
+    {
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "count": 3,
+     "probeResult": "mb_error",
+     "tracks": [
+      "动力火车/动力火车 - Opening.flac",
+      "动力火车/动力火车 - 我不知道 (Live).flac",
+      "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac"
+     ]
+    },
+    {
+     "artist": "迪克牛仔",
+     "album": "百万全纪录",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "动力火车/动力火车 - 热情的沙漠 (Live).flac"
+     ]
+    },
+    {
+     "artist": "光明之门",
+     "album": "礼物(纪念张炬)",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "许巍/2005 - 礼物(纪念张炬)/09 - 光明之门.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "全纪录 武侠经典主题曲",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-只要为你活一天.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "count": 2,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-因为爱所以爱.flac",
+      "谢霆锋/谢霆锋-要我怎么忘了他.flac"
+     ]
+    },
+    {
+     "artist": "容祖儿",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-怯-容祖儿.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "魔霆痴狂",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-我们这里还有鱼.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋&蔡卓妍",
+     "album": "释放",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-爱.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "穿越火线",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-穿越火线.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "国语专辑",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-谢谢你的爱1999.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "爱你想你 2030",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-非走不可-谢霆锋.flac"
+     ]
+    }
+   ],
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+     "format": "flac",
+     "title": "All I Have To Give",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+     "format": "flac",
+     "title": "I'll Never Break Your Heart",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac",
+     "format": "flac",
+     "title": "if you want it to be good girl",
+     "artist": "游戏原声",
+     "album": "CS音乐 (CS Movies Cool)",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "游戏原声|cs音乐csmoviescool"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+     "format": "flac",
+     "title": "More Than That",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+     "format": "flac",
+     "title": "Quit Playing Games",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+     "format": "flac",
+     "title": "Shape Of My Heart",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac",
+     "format": "flac",
+     "title": "The Call",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/2005 - 2HOT/01 - Incomplete.flac",
+     "format": "flac",
+     "title": "Incomplete",
+     "artist": "Backstreet Boys",
+     "album": "2HOT",
+     "year": 2005,
+     "trackNumber": 1,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|2hot",
+     "probeMatchedBy": "文件名归一（P5 之后目录/文件名整理过，按歌名对回 probe）"
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Blackout.flac",
+     "format": "flac",
+     "title": "Black Out",
+     "artist": "Linkin Park",
+     "album": "FIFA 11",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "linkinpark|fifa11"
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Breaking the Habit.flac",
+     "format": "flac",
+     "title": "breaking the habit",
+     "artist": "日韩游戏",
+     "album": "劲舞团歌曲5",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "日韩游戏|劲舞团歌曲5"
+    },
+    {
+     "path": "Linkin Park/Linkin Park - Leave out All the Rest (Live).flac",
+     "format": "flac",
+     "title": "Leave out All the Rest",
+     "artist": "Linkin Park",
+     "album": "Leave Out All the Rest disc2",
+     "year": 2008,
+     "trackNumber": 2,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "linkinpark|leaveoutalltherestdisc2"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac",
+     "format": "flac",
+     "title": "Pink Floyd - Another Brick In The Wall Part 2",
+     "artist": "Various Artists",
+     "album": "RollingStone The 500 Greatest Songs Of All Time.",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "variousartists|rollingstonethe500greatestsongsofalltime"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac",
+     "format": "flac",
+     "title": "Pigs (Three Different Ones)",
+     "artist": "Pink Floyd",
+     "album": "Oakland Colliseum 9-5-77",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "pinkfloyd|oaklandcolliseum9577"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac",
+     "format": "flac",
+     "title": "021. Pink Floyd - Time",
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "variousartists|100greatestrockguitarsolos"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac",
+     "format": "flac",
+     "title": "Flying Without Wings (Live)",
+     "artist": "Westlife",
+     "album": "磨坊高品质音乐论坛-MOOFEEL.COM",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|磨坊高品质音乐论坛moofeelcom"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Miss You Nights.flac",
+     "format": "flac",
+     "title": "Miss You Nights",
+     "artist": "WestLife",
+     "album": "真爱无敌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|真爱无敌"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac",
+     "format": "flac",
+     "title": "Seasons In The Sun",
+     "artist": "WestLife",
+     "album": "音乐天堂 世界上最动听的歌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|音乐天堂世界上最动听的歌"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - That's What It's All About.flac",
+     "format": "flac",
+     "title": "That’s What It’s All About",
+     "artist": "WestLife",
+     "album": "1999-2003非专辑发行歌曲全集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|19992003非专辑发行歌曲全集"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - The Rose.flac",
+     "format": "flac",
+     "title": "The Rose",
+     "artist": "WestLife",
+     "album": "Magic Ballads",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|magicballads"
+    },
+    {
+     "path": "动力火车/动力火车 - Opening.flac",
+     "format": "flac",
+     "title": "Opening",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "动力火车/动力火车 - 我不知道 (Live).flac",
+     "format": "flac",
+     "title": "我不知道",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "动力火车/动力火车 - 热情的沙漠 (Live).flac",
+     "format": "flac",
+     "title": "热情的沙漠",
+     "artist": "迪克牛仔",
+     "album": "百万全纪录",
+     "year": 2000,
+     "trackNumber": 6,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "迪克牛仔|百万全纪录"
+    },
+    {
+     "path": "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac",
+     "format": "flac",
+     "title": "除了爱你还能爱谁",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "许巍/2005 - 礼物(纪念张炬)/09 - 光明之门.flac",
+     "format": "flac",
+     "title": "光明之门",
+     "artist": "光明之门",
+     "album": "礼物(纪念张炬)",
+     "year": 2005,
+     "trackNumber": 9,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "光明之门|礼物纪念张炬",
+     "probeMatchedBy": "文件名归一（P5 之后目录/文件名整理过，按歌名对回 probe）"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-只要为你活一天.flac",
+     "format": "flac",
+     "title": "只要为你活一天",
+     "artist": "谢霆锋",
+     "album": "全纪录 武侠经典主题曲",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|全纪录武侠经典主题曲"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-因为爱所以爱.flac",
+     "format": "flac",
+     "title": "因为爱所以爱",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|无形的他全精选"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-怯-容祖儿.flac",
+     "format": "flac",
+     "title": "怯",
+     "artist": "容祖儿",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "容祖儿|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-我们这里还有鱼.flac",
+     "format": "flac",
+     "title": "我们这里还有鱼",
+     "artist": "谢霆锋",
+     "album": "魔霆痴狂",
+     "year": 1999,
+     "trackNumber": 1,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|魔霆痴狂"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-爱.flac",
+     "format": "flac",
+     "title": "爱(《情癫大圣》电影主题曲)",
+     "artist": "谢霆锋&蔡卓妍",
+     "album": "释放",
+     "year": 2005,
+     "trackNumber": 11,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋蔡卓妍|释放"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-穿越火线.flac",
+     "format": "flac",
+     "title": "穿越火线-(游戏《穿越火线》同名主题曲)",
+     "artist": "谢霆锋",
+     "album": "穿越火线",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|穿越火线"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-要我怎么忘了他.flac",
+     "format": "flac",
+     "title": "要我怎么忘了他",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|无形的他全精选"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谢谢你的爱1999.flac",
+     "format": "flac",
+     "title": "谢谢你的爱1999",
+     "artist": "谢霆锋",
+     "album": "国语专辑",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|国语专辑"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-非走不可-谢霆锋.flac",
+     "format": "flac",
+     "title": "非走不可",
+     "artist": "谢霆锋",
+     "album": "爱你想你 2030",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|爱你想你2030"
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "title": "封面无图 17 首（no_mb_match 13 + caa_404 4）：本轮暂缓，先抽样评估",
+   "count": 17,
+   "priority": 3,
+   "how": "非正式合集/单曲/现场（BSB 1999 Calendar、Westlife iTunes Essentials、Linkin Park 精选、谢霆锋日本精选、Twins 新城 Live、王杰&谢霆锋英皇三周年等），MB/CAA 已确认无图。先评估哪几组值得人工核对（如确有正式发行），其余接受留空，不硬凑。",
+   "accept": "不写入即不算欠账；只有用户点头的组才进核对/写入流程。",
+   "groups": [
+    {
+     "artist": "Backstreet Boys",
+     "album": "1999 Calendar",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac"
+     ]
+    },
+    {
+     "artist": "Backstreet Boys",
+     "album": "毛毛虫英文歌",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac"
+     ]
+    },
+    {
+     "artist": "公主日记",
+     "album": "公主的日记",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac"
+     ]
+    },
+    {
+     "artist": "Backstreet Boys",
+     "album": "Bigger",
+     "count": 1,
+     "probeResult": "caa_404",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/2009 - Bigger/01 - Bigger.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "linkin park林肯公园《精选》",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Crawling.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "Lies Greed Misery",
+     "count": 1,
+     "probeResult": "caa_404",
+     "tracks": [
+      "Linkin Park/2012 - Lies Greed Misery/01 - Lies Greed Misery.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "count": 3,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+      "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+      "Westlife（西城男孩）/Westlife - You Make Me Feel.flac"
+     ]
+    },
+    {
+     "artist": "Westlife",
+     "album": "Queen of My Heart",
+     "count": 1,
+     "probeResult": "caa_404",
+     "tracks": [
+      "Westlife（西城男孩）/2001 - Queen of My Heart/03 - Reason for Living.flac"
+     ]
+    },
+    {
+     "artist": "许巍",
+     "album": "一时",
+     "count": 1,
+     "probeResult": "caa_404",
+     "tracks": [
+      "许巍/许巍 - 星空 (Live).flac"
+     ]
+    },
+    {
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "count": 2,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+      "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "广告送饭",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-无声仿有声.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "count": 2,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+      "谢霆锋/谢霆锋-罪人.flac"
+     ]
+    },
+    {
+     "artist": "王杰&谢霆锋",
+     "album": "英皇三周年慈善演唱会",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac"
+     ]
+    }
+   ],
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac",
+     "format": "flac",
+     "title": "Missing You",
+     "artist": "Backstreet Boys",
+     "album": "1999 Calendar",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "backstreetboys|1999calendar"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac",
+     "format": "flac",
+     "title": "This Is Us",
+     "artist": "Backstreet Boys",
+     "album": "毛毛虫英文歌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "backstreetboys|毛毛虫英文歌"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac",
+     "format": "flac",
+     "title": "What Makes You Different",
+     "artist": "公主日记",
+     "album": "公主的日记",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "公主日记|公主的日记"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/2009 - Bigger/01 - Bigger.flac",
+     "format": "flac",
+     "title": "Bigger",
+     "artist": "Backstreet Boys",
+     "album": "Bigger",
+     "year": 2009,
+     "trackNumber": 1,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "caa_404",
+     "probeGroup": "backstreetboys|bigger",
+     "probeMatchedBy": "文件名归一（P5 之后目录/文件名整理过，按歌名对回 probe）"
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Crawling.flac",
+     "format": "flac",
+     "title": "crawling",
+     "artist": "Linkin Park",
+     "album": "linkin park林肯公园《精选》",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "linkinpark|linkinpark林肯公园精选"
+    },
+    {
+     "path": "Linkin Park/2012 - Lies Greed Misery/01 - Lies Greed Misery.flac",
+     "format": "flac",
+     "title": "Lies Greed Misery",
+     "artist": "Linkin Park",
+     "album": "Lies Greed Misery",
+     "year": 2012,
+     "trackNumber": 1,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "caa_404",
+     "probeGroup": "linkinpark|liesgreedmisery",
+     "probeMatchedBy": "文件名归一（P5 之后目录/文件名整理过，按歌名对回 probe）"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+     "format": "flac",
+     "title": "Come Fly With Me",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+     "format": "flac",
+     "title": "What Makes a Man",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - You Make Me Feel.flac",
+     "format": "flac",
+     "title": "You Make Me Feel",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "Westlife（西城男孩）/2001 - Queen of My Heart/03 - Reason for Living.flac",
+     "format": "flac",
+     "title": "Reason for Living",
+     "artist": "Westlife",
+     "album": "Queen of My Heart",
+     "year": 2001,
+     "trackNumber": 3,
+     "missing": [
+      "cover"
+     ],
+     "probeResult": "caa_404",
+     "probeGroup": "westlife|queenofmyheart",
+     "probeMatchedBy": "文件名归一（P5 之后目录/文件名整理过，按歌名对回 probe）"
+    },
+    {
+     "path": "许巍/许巍 - 星空 (Live).flac",
+     "format": "flac",
+     "title": "星空",
+     "artist": "许巍",
+     "album": "一时",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "caa_404",
+     "probeGroup": "许巍|一时"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+     "format": "flac",
+     "title": "恋爱在过天(Live)",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "twins|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-无声仿有声.flac",
+     "format": "flac",
+     "title": "无声仿有声",
+     "artist": "谢霆锋",
+     "album": "广告送饭",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|广告送饭"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+     "format": "flac",
+     "title": "爱后余生",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|日本精选大碟"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac",
+     "format": "flac",
+     "title": "神奇两女侠(Live)",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "twins|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-罪人.flac",
+     "format": "flac",
+     "title": "罪人",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|日本精选大碟"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac",
+     "format": "flac",
+     "title": "谁明浪子心&玉蝴蝶(Live)",
+     "artist": "王杰&谢霆锋",
+     "album": "英皇三周年慈善演唱会",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "王杰谢霆锋|英皇三周年慈善演唱会"
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "title": "缺年份/曲序 74 首（不含无标签 14；54 组）：本轮登记不做，视 S1–S3 结果再定",
+   "count": 74,
+   "priority": 4,
+   "how": "集中在 live / 精选 / 单曲 / 游戏原声（谢霆锋 20 余组、Westlife、动力火车 LIVE暴风现场、BSB 精选集、Daft Punk Musique Vol 1 等），与 S2/S3 大量重叠。不凭歌名/目录猜；如要做须逐组 L3 人工确认。",
+   "accept": "默认留空；无写入。",
+   "groups": [
+    {
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "count": 6,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+      "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac"
+     ]
+    },
+    {
+     "artist": "游戏原声",
+     "album": "CS音乐 (CS Movies Cool)",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac"
+     ]
+    },
+    {
+     "artist": "Backstreet Boys",
+     "album": "1999 Calendar",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac"
+     ]
+    },
+    {
+     "artist": "Backstreet Boys",
+     "album": "毛毛虫英文歌",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac"
+     ]
+    },
+    {
+     "artist": "公主日记",
+     "album": "公主的日记",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac"
+     ]
+    },
+    {
+     "artist": "Owl City",
+     "album": "Wreck-It Ralph",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Cooper PlayList/Owl City - When Can I See You Again.mp3"
+     ]
+    },
+    {
+     "artist": "Roary",
+     "album": "Reach",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Cooper PlayList/Roary - Reach.mp3"
+     ]
+    },
+    {
+     "artist": "Shakira",
+     "album": "Zootopia (Original Motion Picture Soundtrack)",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Cooper PlayList/Shakira - Try Everything.mp3"
+     ]
+    },
+    {
+     "artist": "狼戈",
+     "album": "苹果香",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3"
+     ]
+    },
+    {
+     "artist": "韩红",
+     "album": "情倾新西藏",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Cooper PlayList/韩红 - 天路.mp3"
+     ]
+    },
+    {
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "count": 2,
+     "probeResult": null,
+     "tracks": [
+      "Daft Punk/Daft Punk - Da Funk.flac",
+      "Daft Punk/Daft Punk - Something About Us (Love Theme From Interstella 5555 Love Theme from Interstella 5555).flac"
+     ]
+    },
+    {
+     "artist": "Daft Punk",
+     "album": "Discovery",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Daft Punk/Daft Punk - One More Time (Short Radio Edit).flac"
+     ]
+    },
+    {
+     "artist": "Daft Punk",
+     "album": "创：战纪 电影原声带",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Daft Punk/Daft Punk - The Game Has Changed.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "FIFA 11",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Blackout.flac"
+     ]
+    },
+    {
+     "artist": "日韩游戏",
+     "album": "劲舞团歌曲5",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Breaking the Habit.flac"
+     ]
+    },
+    {
+     "artist": "Linkin Park",
+     "album": "linkin park林肯公园《精选》",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Linkin Park/LINKIN PARK - Crawling.flac"
+     ]
+    },
+    {
+     "artist": "Owl City",
+     "album": "The Best of Owl City",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Owl City/2014-The Best of Owl City/03. Shooting Star.mp3"
+     ]
+    },
+    {
+     "artist": "Various Artists",
+     "album": "RollingStone The 500 Greatest Songs Of All Time.",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac"
+     ]
+    },
+    {
+     "artist": "Pink Floyd",
+     "album": "The Dark Side Of The Moon [2011 - Remaster] (2011 - Remaster)",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Money (Remaster)).flac"
+     ]
+    },
+    {
+     "artist": "Pink Floyd",
+     "album": "Oakland Colliseum 9-5-77",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac"
+     ]
+    },
+    {
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac"
+     ]
+    },
+    {
+     "artist": "Pink Floyd",
+     "album": "月之背影",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Us And Them.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "count": 3,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+      "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+      "Westlife（西城男孩）/Westlife - You Make Me Feel.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "Swear It Again",
+     "count": 2,
+     "probeResult": null,
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Everyboody Knows.flac",
+      "Westlife（西城男孩）/Westlife - Let's Make Tonight Special.flac"
+     ]
+    },
+    {
+     "artist": "Westlife",
+     "album": "磨坊高品质音乐论坛-MOOFEEL.COM",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "真爱无敌",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Miss You Nights.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "音乐天堂 世界上最动听的歌",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "1999-2003非专辑发行歌曲全集",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - That's What It's All About.flac"
+     ]
+    },
+    {
+     "artist": "WestLife",
+     "album": "Magic Ballads",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "Westlife（西城男孩）/Westlife - The Rose.flac"
+     ]
+    },
+    {
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "count": 3,
+     "probeResult": "mb_error",
+     "tracks": [
+      "动力火车/动力火车 - Opening.flac",
+      "动力火车/动力火车 - 我不知道 (Live).flac",
+      "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac"
+     ]
+    },
+    {
+     "artist": "动力火车",
+     "album": "我是歌手第二季 第9期",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "动力火车/动力火车 - 当 (Live).flac"
+     ]
+    },
+    {
+     "artist": "迪克牛仔",
+     "album": "国语真经典",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "动力火车/迪克牛仔、动力火车 - 一样的月光.flac"
+     ]
+    },
+    {
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "count": 2,
+     "probeResult": null,
+     "tracks": [
+      "许巍/许巍 - 世外桃源 (Live).flac",
+      "许巍/许巍 - 在别处 (Live).flac"
+     ]
+    },
+    {
+     "artist": "许巍",
+     "album": "留声十年 绝版青春许巍北京演唱会",
+     "count": 1,
+     "probeResult": "caa_ok",
+     "tracks": [
+      "许巍/许巍 - 两天 (Live).flac"
+     ]
+    },
+    {
+     "artist": "许巍",
+     "album": "一时",
+     "count": 1,
+     "probeResult": "caa_404",
+     "tracks": [
+      "许巍/许巍 - 星空 (Live).flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "count": 6,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-Your_Song(Live).flac",
+      "谢霆锋/谢霆锋-够了没有(Live).flac",
+      "谢霆锋/谢霆锋-对付我.flac",
+      "谢霆锋/谢霆锋-玉蝴蝶.flac",
+      "谢霆锋/谢霆锋-等(Live).flac",
+      "谢霆锋/谢霆锋-继续唱(Live).flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站（YH）",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-不是定理.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "全纪录 武侠经典主题曲",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-只要为你活一天.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "count": 2,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-因为爱所以爱.flac",
+      "谢霆锋/谢霆锋-要我怎么忘了他.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "异想天开",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-异想天开.flac"
+     ]
+    },
+    {
+     "artist": "容祖儿",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-怯-容祖儿.flac"
+     ]
+    },
+    {
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "count": 2,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+      "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "回甘(独唱版)",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-我存在.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "广告送饭",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-无声仿有声.flac"
+     ]
+    },
+    {
+     "artist": "钟镇涛&谢霆锋",
+     "album": "漫漫人生路",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-漫漫人生路-(电影《决战食神》宣传主题曲)-钟镇涛.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-潜龙勿用.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "count": 2,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+      "谢霆锋/谢霆锋-罪人.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "穿越火线",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-穿越火线.flac"
+     ]
+    },
+    {
+     "artist": "容祖儿&谢霆锋",
+     "album": "让我们走下去",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-让我们走下去(电影《一生一世》主题曲)-容祖儿.flac"
+     ]
+    },
+    {
+     "artist": "王杰&谢霆锋",
+     "album": "英皇三周年慈善演唱会",
+     "count": 1,
+     "probeResult": "no_mb_match",
+     "tracks": [
+      "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "20Twenty Best Selection（YH）",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-谢谢你的爱.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "国语专辑",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-谢谢你的爱1999.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "爱你想你 2030",
+     "count": 1,
+     "probeResult": "mb_error",
+     "tracks": [
+      "谢霆锋/谢霆锋-非走不可-谢霆锋.flac"
+     ]
+    },
+    {
+     "artist": "谢霆锋",
+     "album": "英皇钢琴热恋系列-谢霆锋",
+     "count": 1,
+     "probeResult": null,
+     "tracks": [
+      "谢霆锋/谢霆锋-香水.flac"
+     ]
+    }
+   ],
+   "tracks": [
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - All I Have to Give (Album Version).flac",
+     "format": "flac",
+     "title": "All I Have To Give",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - I'll Never Break Your Heart (Radio Edit).flac",
+     "format": "flac",
+     "title": "I'll Never Break Your Heart",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - If You Want It to Be Good Girl.flac",
+     "format": "flac",
+     "title": "if you want it to be good girl",
+     "artist": "游戏原声",
+     "album": "CS音乐 (CS Movies Cool)",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "游戏原声|cs音乐csmoviescool"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Missing You.flac",
+     "format": "flac",
+     "title": "Missing You",
+     "artist": "Backstreet Boys",
+     "album": "1999 Calendar",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "backstreetboys|1999calendar"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - More Than That.flac",
+     "format": "flac",
+     "title": "More Than That",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Quit Playing Games.flac",
+     "format": "flac",
+     "title": "Quit Playing Games",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - Shape of My Heart.flac",
+     "format": "flac",
+     "title": "Shape Of My Heart",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - The Call.flac",
+     "format": "flac",
+     "title": "The Call",
+     "artist": "Backstreet Boys",
+     "album": "后街男孩精选集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "backstreetboys|后街男孩精选集"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - This Is Us.flac",
+     "format": "flac",
+     "title": "This Is Us",
+     "artist": "Backstreet Boys",
+     "album": "毛毛虫英文歌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "backstreetboys|毛毛虫英文歌"
+    },
+    {
+     "path": "Backstreet Boys(后街男孩)/Backstreet Boys - What Makes You Different(Makes You Beautiful) (Radio Version).flac",
+     "format": "flac",
+     "title": "What Makes You Different",
+     "artist": "公主日记",
+     "album": "公主的日记",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "公主日记|公主的日记"
+    },
+    {
+     "path": "Cooper PlayList/Owl City - When Can I See You Again.mp3",
+     "format": "mp3",
+     "title": "When Can I See You Again?",
+     "artist": "Owl City",
+     "album": "Wreck-It Ralph",
+     "year": 2012,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Cooper PlayList/Roary - Reach.mp3",
+     "format": "mp3",
+     "title": "Reach",
+     "artist": "Roary",
+     "album": "Reach",
+     "year": 2017,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Cooper PlayList/Shakira - Try Everything.mp3",
+     "format": "mp3",
+     "title": "Try Everything",
+     "artist": "Shakira",
+     "album": "Zootopia (Original Motion Picture Soundtrack)",
+     "year": 2016,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Cooper PlayList/狼戈-苹果香(DJ默涵版).mp3",
+     "format": "mp3",
+     "title": "苹果香(DJ默涵版)",
+     "artist": "狼戈",
+     "album": "苹果香",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Cooper PlayList/韩红 - 天路.mp3",
+     "format": "mp3",
+     "title": "天路",
+     "artist": "韩红",
+     "album": "情倾新西藏",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Da Funk.flac",
+     "format": "flac",
+     "title": "Da Funk",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Daft Punk/Daft Punk - One More Time (Short Radio Edit).flac",
+     "format": "flac",
+     "title": "One More Time",
+     "artist": "Daft Punk",
+     "album": "Discovery",
+     "year": 2003,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Daft Punk/Daft Punk - Something About Us (Love Theme From Interstella 5555 Love Theme from Interstella 5555).flac",
+     "format": "flac",
+     "title": "Something About Us",
+     "artist": "Daft Punk",
+     "album": "Musique Vol 1",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Daft Punk/Daft Punk - The Game Has Changed.flac",
+     "format": "flac",
+     "title": "The Game Has Changed",
+     "artist": "Daft Punk",
+     "album": "创：战纪 电影原声带",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Blackout.flac",
+     "format": "flac",
+     "title": "Black Out",
+     "artist": "Linkin Park",
+     "album": "FIFA 11",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "linkinpark|fifa11"
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Breaking the Habit.flac",
+     "format": "flac",
+     "title": "breaking the habit",
+     "artist": "日韩游戏",
+     "album": "劲舞团歌曲5",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "日韩游戏|劲舞团歌曲5"
+    },
+    {
+     "path": "Linkin Park/LINKIN PARK - Crawling.flac",
+     "format": "flac",
+     "title": "crawling",
+     "artist": "Linkin Park",
+     "album": "linkin park林肯公园《精选》",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "linkinpark|linkinpark林肯公园精选"
+    },
+    {
+     "path": "Owl City/2014-The Best of Owl City/03. Shooting Star.mp3",
+     "format": "mp3",
+     "title": "Shooting Star",
+     "artist": "Owl City",
+     "album": "The Best of Owl City",
+     "year": null,
+     "trackNumber": 3,
+     "missing": [
+      "year"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Another Brick In The Wall, Pt. 2 (2011 Remaster).flac",
+     "format": "flac",
+     "title": "Pink Floyd - Another Brick In The Wall Part 2",
+     "artist": "Various Artists",
+     "album": "RollingStone The 500 Greatest Songs Of All Time.",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "variousartists|rollingstonethe500greatestsongsofalltime"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Money (Remaster)).flac",
+     "format": "flac",
+     "title": "Money",
+     "artist": "Pink Floyd",
+     "album": "The Dark Side Of The Moon [2011 - Remaster] (2011 - Remaster)",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Pigs (Three Different Ones).flac",
+     "format": "flac",
+     "title": "Pigs (Three Different Ones)",
+     "artist": "Pink Floyd",
+     "album": "Oakland Colliseum 9-5-77",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "pinkfloyd|oaklandcolliseum9577"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Time.flac",
+     "format": "flac",
+     "title": "021. Pink Floyd - Time",
+     "artist": "Various Artists",
+     "album": "100 Greatest Rock Guitar Solos",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "variousartists|100greatestrockguitarsolos"
+    },
+    {
+     "path": "Pink Floyd（平克·弗洛伊德）/Pink Floyd - Us And Them.flac",
+     "format": "flac",
+     "title": "Us And Them",
+     "artist": "Pink Floyd",
+     "album": "月之背影",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Come Fly with Me.flac",
+     "format": "flac",
+     "title": "Come Fly With Me",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Everyboody Knows.flac",
+     "format": "flac",
+     "title": "Everyboody Knows",
+     "artist": "WestLife",
+     "album": "Swear It Again",
+     "year": 1999,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Flying Without Wings (Recorded Live At BBC Proms In the Park 2011).flac",
+     "format": "flac",
+     "title": "Flying Without Wings (Live)",
+     "artist": "Westlife",
+     "album": "磨坊高品质音乐论坛-MOOFEEL.COM",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|磨坊高品质音乐论坛moofeelcom"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Let's Make Tonight Special.flac",
+     "format": "flac",
+     "title": "Let's Make Tonight Special",
+     "artist": "WestLife",
+     "album": "Swear It Again",
+     "year": 1999,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Miss You Nights.flac",
+     "format": "flac",
+     "title": "Miss You Nights",
+     "artist": "WestLife",
+     "album": "真爱无敌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|真爱无敌"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - Seasons In The Sun.flac",
+     "format": "flac",
+     "title": "Seasons In The Sun",
+     "artist": "WestLife",
+     "album": "音乐天堂 世界上最动听的歌",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|音乐天堂世界上最动听的歌"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - That's What It's All About.flac",
+     "format": "flac",
+     "title": "That’s What It’s All About",
+     "artist": "WestLife",
+     "album": "1999-2003非专辑发行歌曲全集",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|19992003非专辑发行歌曲全集"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - The Rose.flac",
+     "format": "flac",
+     "title": "The Rose",
+     "artist": "WestLife",
+     "album": "Magic Ballads",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "westlife|magicballads"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - What Makes a Man.flac",
+     "format": "flac",
+     "title": "What Makes a Man",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "Westlife（西城男孩）/Westlife - You Make Me Feel.flac",
+     "format": "flac",
+     "title": "You Make Me Feel",
+     "artist": "WestLife",
+     "album": "iTunes Essentials",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "westlife|itunesessentials"
+    },
+    {
+     "path": "动力火车/动力火车 - Opening.flac",
+     "format": "flac",
+     "title": "Opening",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "动力火车/动力火车 - 当 (Live).flac",
+     "format": "flac",
+     "title": "当",
+     "artist": "动力火车",
+     "album": "我是歌手第二季 第9期",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "动力火车/动力火车 - 我不知道 (Live).flac",
+     "format": "flac",
+     "title": "我不知道",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "动力火车/动力火车 - 除了爱你还能爱谁 (Live).flac",
+     "format": "flac",
+     "title": "除了爱你还能爱谁",
+     "artist": "动力火车",
+     "album": "LIVE暴风现场",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "动力火车|live暴风现场"
+    },
+    {
+     "path": "动力火车/迪克牛仔、动力火车 - 一样的月光.flac",
+     "format": "flac",
+     "title": "一样的月光",
+     "artist": "迪克牛仔",
+     "album": "国语真经典",
+     "year": 2005,
+     "trackNumber": null,
+     "missing": [
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 世外桃源 (Live).flac",
+     "format": "flac",
+     "title": "8 Shi wai tao yuan MMM CD",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 两天 (Live).flac",
+     "format": "flac",
+     "title": "两天",
+     "artist": "许巍",
+     "album": "留声十年 绝版青春许巍北京演唱会",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": "caa_ok",
+     "probeGroup": "许巍|留声十年绝版青春许巍北京演唱会"
+    },
+    {
+     "path": "许巍/许巍 - 在别处 (Live).flac",
+     "format": "flac",
+     "title": "3 Zai bie chu MMM CD",
+     "artist": "许巍",
+     "album": "此时此刻演唱会 LIVE纪录辑",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "许巍/许巍 - 星空 (Live).flac",
+     "format": "flac",
+     "title": "星空",
+     "artist": "许巍",
+     "album": "一时",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "caa_404",
+     "probeGroup": "许巍|一时"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-Your_Song(Live).flac",
+     "format": "flac",
+     "title": "Your Song(Live)",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-不是定理.flac",
+     "format": "flac",
+     "title": "不是定理",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站（YH）",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-只要为你活一天.flac",
+     "format": "flac",
+     "title": "只要为你活一天",
+     "artist": "谢霆锋",
+     "album": "全纪录 武侠经典主题曲",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|全纪录武侠经典主题曲"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-因为爱所以爱.flac",
+     "format": "flac",
+     "title": "因为爱所以爱",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|无形的他全精选"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-够了没有(Live).flac",
+     "format": "flac",
+     "title": "够了没有(Live)",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-对付我.flac",
+     "format": "flac",
+     "title": "对付我",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-异想天开.flac",
+     "format": "flac",
+     "title": "异想天开",
+     "artist": "谢霆锋",
+     "album": "异想天开",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-怯-容祖儿.flac",
+     "format": "flac",
+     "title": "怯",
+     "artist": "容祖儿",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "容祖儿|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-恋爱在过天(Live)-Twins.flac",
+     "format": "flac",
+     "title": "恋爱在过天(Live)",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "twins|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-我存在.flac",
+     "format": "flac",
+     "title": "我存在",
+     "artist": "谢霆锋",
+     "album": "回甘(独唱版)",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-无声仿有声.flac",
+     "format": "flac",
+     "title": "无声仿有声",
+     "artist": "谢霆锋",
+     "album": "广告送饭",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|广告送饭"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-漫漫人生路-(电影《决战食神》宣传主题曲)-钟镇涛.flac",
+     "format": "flac",
+     "title": "漫漫人生路-(电影《决战食神》宣传主题曲)",
+     "artist": "钟镇涛&谢霆锋",
+     "album": "漫漫人生路",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-潜龙勿用.flac",
+     "format": "flac",
+     "title": "潜龙勿用",
+     "artist": "谢霆锋",
+     "album": "Reborn演唱会 北京站",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-爱后余生-谢霆锋.flac",
+     "format": "flac",
+     "title": "爱后余生",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|日本精选大碟"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-玉蝴蝶.flac",
+     "format": "flac",
+     "title": "玉蝴蝶",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-神奇两女侠(Live)-Twins.flac",
+     "format": "flac",
+     "title": "神奇两女侠(Live)",
+     "artist": "Twins",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "twins|新城主力唱好霆锋弦烧音乐live"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-穿越火线.flac",
+     "format": "flac",
+     "title": "穿越火线-(游戏《穿越火线》同名主题曲)",
+     "artist": "谢霆锋",
+     "album": "穿越火线",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|穿越火线"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-等(Live).flac",
+     "format": "flac",
+     "title": "等(Live)",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-继续唱(Live).flac",
+     "format": "flac",
+     "title": "继续唱(Live)",
+     "artist": "谢霆锋",
+     "album": "新城主力唱好霆锋弦烧音乐Live",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-罪人.flac",
+     "format": "flac",
+     "title": "罪人",
+     "artist": "谢霆锋",
+     "album": "日本精选大碟",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "谢霆锋|日本精选大碟"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-要我怎么忘了他.flac",
+     "format": "flac",
+     "title": "要我怎么忘了他",
+     "artist": "谢霆锋",
+     "album": "无形的他全精选",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|无形的他全精选"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-让我们走下去(电影《一生一世》主题曲)-容祖儿.flac",
+     "format": "flac",
+     "title": "让我们走下去(电影《一生一世》主题曲)",
+     "artist": "容祖儿&谢霆锋",
+     "album": "让我们走下去",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谁明浪子心_玉蝴蝶(Live)-王杰.flac",
+     "format": "flac",
+     "title": "谁明浪子心&玉蝴蝶(Live)",
+     "artist": "王杰&谢霆锋",
+     "album": "英皇三周年慈善演唱会",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "no_mb_match",
+     "probeGroup": "王杰谢霆锋|英皇三周年慈善演唱会"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谢谢你的爱.flac",
+     "format": "flac",
+     "title": "谢谢你的爱1999",
+     "artist": "谢霆锋",
+     "album": "20Twenty Best Selection（YH）",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    },
+    {
+     "path": "谢霆锋/谢霆锋-谢谢你的爱1999.flac",
+     "format": "flac",
+     "title": "谢谢你的爱1999",
+     "artist": "谢霆锋",
+     "album": "国语专辑",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|国语专辑"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-非走不可-谢霆锋.flac",
+     "format": "flac",
+     "title": "非走不可",
+     "artist": "谢霆锋",
+     "album": "爱你想你 2030",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber",
+      "cover"
+     ],
+     "probeResult": "mb_error",
+     "probeGroup": "谢霆锋|爱你想你2030"
+    },
+    {
+     "path": "谢霆锋/谢霆锋-香水.flac",
+     "format": "flac",
+     "title": "香水",
+     "artist": "谢霆锋",
+     "album": "英皇钢琴热恋系列-谢霆锋",
+     "year": null,
+     "trackNumber": null,
+     "missing": [
+      "year",
+      "trackNumber"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    }
+   ]
+  },
+  {
+   "id": "S5",
+   "title": "零星个案 1 首：Linkin Park《Roads Untraveled》混音版缺 title+artist（P5 T3c 剩余）",
+   "count": 1,
+   "priority": 3,
+   "how": "album / year / track 已有（Recharged, 2013, #7），只缺 title 与 artist。先查 AcoustID / MusicBrainz recording（不要只靠文件名写；文件名只作检索词）。",
+   "accept": "L3 人工确认后才写；写前快照、写后校验音频流。",
+   "tracks": [
+    {
+     "path": "Linkin Park/Linkin Park、Bun B - Roads Untraveled - 混音版.flac",
+     "format": "flac",
+     "title": null,
+     "artist": null,
+     "album": "Recharged",
+     "year": 2013,
+     "trackNumber": 7,
+     "missing": [
+      "title",
+      "artist"
+     ],
+     "probeResult": null,
+     "probeGroup": null
+    }
+   ]
+  }
+ ],
+ "outOfScope": {
+  "note": "按既定决定不做（需先改政策才动，见 docs/plans/2026-12-27-initial-decisions.md 与 runbook）",
+  "lyrics": {
+   "count": 1272,
+   "why": "不联网补歌词；只允许人工放同名 .lrc（runbook §5）"
+  },
+  "genre": {
+   "count": 927,
+   "why": "不硬凑；runbook §3 仅「候选指向单一明确风格」时可填，属新阶段待用户定口径"
+  }
+ }
+}

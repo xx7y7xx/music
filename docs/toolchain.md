@@ -37,3 +37,7 @@
 - **MP3 时长必须在扫描阶段补**：ID3 标签里没有时长，M1–M6 只在播放时由 `AVAudioPlayer` 得到，曲库列表里 MP3 一直显示「–:–」。M7 用 AudioToolbox：`AudioFileOpenURL` → `AudioFileGetProperty(kAudioFilePropertyEstimatedDuration)`（只读头部；实测 246/246 首有值，Fireflies 229.49s / Try Everything 196.75s 与 `afinfo` 一致；单次探测 0.1–18ms，全量首扫约 14.6s）。改 `Track.duration` 的填充时机后把 `IndexCacheStore.schemaVersion` 从 1 升到 2，让旧缓存自动失效重读一次。
 - **应用图标**：`scripts/make-icon.swift`（AppKit 绘制 1024 PNG：紫蓝渐变圆角块 + SF Symbol `music.note` 白色）→ `sips -z` 生成 `AppIcon.iconset` 的 10 个尺寸 → `iconutil -c icns` 得 `player/Resources/AppIcon.icns`；`Info.plist` 写 `CFBundleIconFile=AppIcon`，`build-app.sh` 拷进 `Contents/Resources/`。注意 zsh 不按空格切分未加引号的变量：`for spec in "16 icon_16x16" ...; set -- $spec` 这种循环要用 `bash -c '...'` 跑，否则文件名会错、`iconutil` 报 `Failed to generate ICNS`。
 - **宽窗口沉浸页**：1470 宽的窗口下歌词列若 `maxWidth: .infinity` 会左贴、右侧大片留白；M7 给歌词列 `.frame(maxWidth: 620)`、整组 `HStack` `.frame(maxWidth: 1040, alignment: .center)`，宽窗口居中、1000 宽仍能收缩。
+
+## 标签工具（exiftool / mutagen，P6 踩坑后补）
+
+- **FLAC 可能是「Vorbis Comment + 前置 ID3v2.3」双标签**：个别老 FLAC 在 `fLaC` 之前带一段 ID3v2.3（例：`Linkin Park/Linkin Park - Leave out All the Rest (Live).flac`，Vorbis album=`Leave Out All the Rest disc2` 无 year/track，ID3 里却是 `Leave out All the Rest` / 2008 / track 02）。播放器读 Vorbis（缓存显示 disc2 那套），`exiftool` 默认显示的是另一套，`mutagen.flac.FLAC()` 的 `metadata_blocks` 也看不到 ID3 块。用 P4 writer（mutagen）嵌 `PICTURE` 实测会保留前置 ID3 与 Vorbis 两套标签、STREAMINFO md5 与 PCM md5 不变（2026-12-31 在 /tmp 副本验证）。比对「磁盘标签 vs 播放器缓存」不一致时先查是否双标签。

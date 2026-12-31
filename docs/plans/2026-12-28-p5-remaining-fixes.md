@@ -1,7 +1,7 @@
 # 2026-12-28 Phase 5 计划：P4 之后的剩余待补项
 
-> 状态：**待用户批准**（未动手）。
-> 工作单（机器可读、含 300 首逐条路径）：[`docs/research/2026-12-28-p5-remaining-worklist.json`](../research/2026-12-28-p5-remaining-worklist.json)
+> 状态：**已完成**（T1/T1b/T2/T4 与 §11–§13 的补充轮均已写入并复验；剩余工作见 [`2026-12-30-p6-remaining-fixes.md`](./2026-12-30-p6-remaining-fixes.md)）。
+> 工作单（12-28 快照，300 首口径；**已过期**，P6 起改用 P6 工作单）：[`docs/research/2026-12-28-p5-remaining-worklist.json`](../research/2026-12-28-p5-remaining-worklist.json)
 > 数据快照：播放器索引缓存 `~/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json`（schema 2，2026-12-28 21:04:42 生成，rootPath `/Volumes/NO NAME`，1446 首）
 
 ## 1. 一句话

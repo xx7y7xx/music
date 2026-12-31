@@ -19,8 +19,8 @@
 | MusicBrainz | 标签（歌名/歌手/专辑/年份/曲序/流派）、release / release-group | musicbrainz.org | 主依据 | `docs/plans/2026-12-27-initial-decisions.md` D2 |
 | AcoustID | 指纹 → MusicBrainz recording 关联 | `fpcalc` 生成 Chromaprint 指纹 + AcoustID client key | 主依据 | 同上；`README.md` 依赖 |
 | Cover Art Archive（CAA） | 封面（按 release-group / release 的 MBID 取图） | `https://coverartarchive.org/release-group/<mbid>/front-500` | 主依据（封面） | `docs/research/2026-12-27-p3-l3-and-covers.md` §二 |
-| iTunes Search API | 英文曲目校验、封面补充（低置信候选，人工确认） | iTunes Search API（`entity=album` 搜索，细节见 §4） | 辅助 | `2026-12-28-p5-remaining-fixes.md` T1/T2、§12 |
-| Deezer | 封面补充（CAA / iTunes 之后第三轮）与封面核对参考 | Deezer 搜索接口（artist + album 检索，再 plain 标题检索） | 辅助（封面；2026-12-28 用户批准） | `2026-12-28-p5-remaining-fixes.md` §9、§11 |
+| iTunes Search API | 封面补充（低置信候选，人工确认）；**标签回退**（MB 重试仍不可用时，规则见 §3 末尾） | iTunes Search API（`entity=album` 搜索 / `lookup?entity=song`，细节见 §4） | 辅助 | `2026-12-28-p5-remaining-fixes.md` T1/T2、§12；`2026-12-30-p6-remaining-fixes.md` §10 |
+| Deezer | 封面补充（CAA / iTunes 之后第三轮）与封面核对参考；**标签回退第二顺位**（同 §3 末尾） | Deezer 搜索接口（artist + album 检索，再 plain 标题检索） | 辅助（封面；2026-12-28 用户批准；标签回退 2026-12-30 用户批准） | `2026-12-28-p5-remaining-fixes.md` §9、§11；`2026-12-30-p6-remaining-fixes.md` §10 |
 | 本地同目录 jpg | 封面（曲库已有图片） | 曲库目录内 jpg，按文件名排序取第一张 | 优先于在线来源 | `docs/plans/2026-12-27-player.md` §5.3 |
 | 同名 `.lrc` | 歌词（人工放置） | 与音频同名同目录的 `.lrc` | 唯一歌词来源；**不联网补** | `docs/plans/2026-12-27-initial-decisions.md`「未决」；`player.md` §5.5 |
 | 不用：Discogs | — | — | 不引入（需 token） | `2026-12-27-initial-decisions.md` D2 |
@@ -38,13 +38,35 @@
 
 检索回退：精确发行版 / 目录号 → 同名 release-group → 近似；低置信不写入（`AGENTS.md` 硬约束）。
 
+**MusicBrainz 不可用时的回退（2026-12-30 用户批准；出处 `docs/plans/2026-12-30-p6-remaining-fixes.md` §10）**：
+
+- **触发条件**：MB 已按 ≥2.2s 间隔 + 退避重试 3 次仍失败（503 / 超时 / 不可达）→ 标 `mb_unavailable`，这时才转回退源。**MB 正常返回但无匹配（no_match）不得转回退源硬凑**，仍按 L4 留空或进 L3。
+- **来源与入口**（按顺位）：
+  1. iTunes Search API：`https://itunes.apple.com/search?term=<艺人>+<专辑名>&entity=album&country=<US|TW|HK>`（country 依次试，见 §4 坑）→ 取 `collectionId` 后 `https://itunes.apple.com/lookup?id=<collectionId>&entity=song&country=TW`，字段 trackName / artistName / collectionName / discNumber / trackNumber / trackTimeMillis / releaseDate。
+  2. Deezer：`https://api.deezer.com/search/album?q=artist:"<艺人>" album:"<专辑>"` → `https://api.deezer.com/album/<id>/tracks`，字段 title / artist / duration / track_position / disk_number / release_date（华语覆盖弱、本机出口 IP 艺人名会日文化，见 §4）。
+- **写入门槛（比 MB 更严）**：必须**整专匹配**——候选专辑曲目表与本地同专辑组的曲名重合 ≥80% 且曲序对齐，且每首时长 Δ≤3s，才可按 L2 写入；只有文字命中、缺时长佐证的只算 L3 候选（人工确认）或留空。单曲文本搜索不做写入依据。
+- **年份坑**：iTunes `releaseDate` / Deezer `release_date` 常是数字再版年，**不可当首发年**（例：许巍《南无观世音菩萨》iTunes 2010-02-01 / 2015-05-26，MB 首版 2006-08-09；《红星一号》iTunes 1995-09-30 与 MB 一致）。与 MB 冲突时以 MB 为准或留空。
+- **写入标注**：回退源写入的值在报告里标 `source: itunes|deezer` 与 match 依据（专辑 + 曲序 + 时长 Δ），仍守只补空缺、繁转简、不改目录 / 文件名。酷我 / 百度等页面只作核对、不作写入来源（§4 口径不变）。
+
 写入规则：
 
 - MP3 写 ID3v2.3 + UTF-16；FLAC 的 Vorbis Comment 用 UTF-8。
 - MusicBrainz 返回的繁体中文写入前转简体（只影响补空缺写入的值）。
 - 年份写标准帧：ID3v2.3 `TYER`、v2.4 `TDRC`；**不要只写 `TXXX:Year`**（随身听不认，见 `docs/devices.md` §2）。
-- 流派不硬凑：仅当候选指向单一明确风格时填，否则留空。
+- 流派按下方「流派口径」写；不硬凑，候选指向不明确或映射不上词表就留空。
 - 已有值与在线值冲突：不改，单列冲突表交人工决定。
+
+**流派口径（2026-12-31 用户批准，P7；出处 `docs/plans/2026-12-31-p7-genre-backfill.md`）**：
+
+- **写法**：每首 **1 个英文粗类**、单一纯文本值（不写多值、不写中文、不写 ID3v1 `(编号)`）。取自 24 词表：`Pop`、`Pop/Rock`、`Rock`、`Alternative`、`Hard Rock`、`Metal`、`Punk`、`Electronic`、`Funk`、`R&B/Soul`、`Hip-Hop/Rap`、`Jazz`、`Blues`、`Country`、`Folk`、`Classical`、`Soundtrack`、`Reggae`、`Latin`、`World`、`Easy Listening`、`Vocal`、`Gospel`、`Comedy`。
+- **来源顺序**（每张缺流派专辑先走 iTunes，失败再退 MB）：
+  1. **iTunes Search API** `primaryGenreName`（主源，high）：`search?term=<主艺人>+<专辑>&entity=album&country=TW`（无果再 US）→ 候选按专辑名/艺人 sim 过滤 → `lookup?id=&entity=song` 拉曲目表 → **整专匹配**（曲目标题归一相同/包含 + 时长 Δ≤3s，配对数 ≥0.8×min(本地组曲目数, 候选曲目数)；单曲组另需专辑名 sim≥1 或候选 ≤6 首）。**不要按文本 top1 直接取**（`范特西` 会错配 `依然范特西`、`Avril Lavigne` 会错配 `Head Above Water`）。TW 区返回繁体中文，先繁转简再映射。
+  2. **MusicBrainz release-group genres**（medium）：`releasegroup:"<专辑>" AND artist:"<艺人>"`（原 + 繁体变体，标题 sim≥1）→ `release-group/<id>?inc=genres` → 取 count 最高且能映射进 24 词表的。
+  3. **MusicBrainz artist genres**（low）：`artist/?query=<艺人>` → `artist/<id>?inc=genres`；只作建议，不自动写。
+  4. 都没有 / 映射不上词表 → **留空**（标 `UNMAPPED` / `none` 交人工）。
+- **映射**：iTunes 繁中名与 MB 细流派统一映射进 24 词表（`out/p7/genre_preview.py` 的 `RAW_MAP`）；`mandopop`→`Pop`、`nu metal`→`Metal`、`disco`→`Electronic`、`pop rock`→`Pop/Rock`…；`ballad`→`Pop`、`a cappella`→`Vocal`。
+- **既有值清洗（用户 2026-12-31 批准「需要清洗」，属「只补空缺」的例外）**：`Blues` / `Other` / `2013` / `A Cappella` 四类错值共 131 首（15 组）按同源重判覆盖；其余既有值按 `STATIC_MAP` 静态规范（`Pop\Rock`→`Pop/Rock` 等 31 首）。写前快照 + 备份 + 写后 PCM / STREAMINFO 校验，可回滚。
+- **设备读取**：MusicPlayer.app 读 MP3 `TCON` 与 FLAC Vorbis `GENRE`（无则前置 ID3 `TCON`），见 `docs/devices.md` §3；随身听流派显示未测。
 
 ## 4. 缺封面
 
@@ -60,12 +82,21 @@
    - 取图：`https://coverartarchive.org/release-group/<mbid>/front-500`（或 `/release/<mbid>/front-500`）。`front-500` 会 302 到 archive.org 节点，偶发 502 / 超时，重试一次即可。
    - **404 = 该 release-group 无正面图**，转下一步。
    - **MusicBrainz 限流**：每秒 1 次仍会间歇 `HTTP 503 Service Temporarily Unavailable`；**503 不是「无匹配」**——降速（≥2s 间隔）+ 退避重试，失败的单独标 `mb_error`，不能并入无匹配统计（探针曾把 25 组 503 当无匹配）。
+   - **MB 的 503 可能是「全局忙」而非本机配额**：响应头 `x-ratelimit-zone: global` / `Retry-After: 2`、正文 `The MusicBrainz web server is currently busy.`。按 `Retry-After` 退避（≥2.5s，重试 6 次）比固定 5/10/15s 快得多；仍失败标 `mb_error` 留待重跑（P6 S2，2026-12-31）。
+   - **MB 检索不做简繁转换、RG 题名可能是英文或署 Various Artists**：本地「LIVE暴风现场」（简中）在 MB 是 `Power Station and Speed (LIVE)`（英文题名，artist 動力火車，RG `a8ba25f8`）；`artist:"谢霆锋&蔡卓妍"` 这类合作串要拆开查；《魔霆痴狂》在 MB 署 Various Artists（RG `3a818930`，CAA 404）。查不到时先试繁体变体 / 拆艺人 / 只按 `releasegroup` 查再按 credit 过滤，**不要据此断言 MB 无此专辑**（P6 S2）。
+   - **标题要求归一后完全相等（sim≥1）会漏掉 MB 题名带多/少修饰的 RG**：本地 album 标签常有笼统后缀或不全（`无形的他全精选` → MB RG `f4fd3f91`「無形的他 Invisible」；`Leave Out All the Rest disc2` → MB RG `688a6e98` 单曲；`FIFA 11` → RG `b837a8f2`「FIFA 11 Soundtrack」）。查 MB 时同时用**去后缀词（全精选 / 精选集 / 精选 / 国语专辑 / disc2…）+ 繁体**，标题接受「sim≥1 或归一后互相包含」，艺人接受互相包含并单独标出 Various Artists（P6 S2 复核，2026-12-31）。
+   - **MB/CAA 曲目时长可与本地精确对上作强证据**：如《無形的他》t8 298.7 / t9 263.3 vs 本地 298.73 / 263.09（Δ≤0.2s）；LP 单曲 JP 版 WPCR-13283 t2 live Detroit 208.2s = 本地 208.23s。反过来，**时长差 >3s 就是不合入的门槛**（《Magic Ballads》2.18 The Rose / Westlife MB 236.8s vs 本地 219.16s Δ17.6s，说明合辑收的是另一版本 → 留空）。
+   - **CAA front-500 可能是实物翻拍图**（带塑封反光 / 促销条 / 边缘）：同设计可作「与 iTunes 图同图」的独立确认，但写入优先用 iTunes 600px 干净数字图（例：《無形的他》CAA `f4fd3f91` 449×500 翻拍 vs iTunes 545067545 600×600）。
+   - **非官方拼盘 / 游戏原声合辑：MB 有条目 ≠ 能当专辑封面**：`FIFA 11 Soundtrack`（RG `b837a8f2`）是游戏曲目清单拼的合辑（RYM 标 Bootleg/Unauthorized，iTunes/Deezer 均无此专辑），CAA 图只是 EA SPORTS FIFA 11 游戏盒封面 → 不写入（P6 S2 复核）。
 3. **iTunes Search API**：`entity=album`，term = 主艺人 + 归一专辑名（去掉 `[] () （）【】` 修饰）。注意：
    - 带 `country=cn` **返回空**；国家依次试 **US → TW → HK**。繁体中文专辑名（《愛如少年》《在別處》《釋放》《零距離》）只有台湾区有，用简体名搜不到——必须试 TW 区。
    - 匹配要求**专辑与艺人都匹配**（复用 P3 的 `sim`：zhconv 繁转简 + 小写 + 去标点）。
    - `artworkUrl100` 把 `100x100bb` 换成 `600x600bb` 得 600px。
    - 结果属**低置信候选**，必须人工在并排预览页勾选确认，不自动写入（P3 共 33 首 / P5 T2）。
    - **不要用按歌名搜到的结果当候选**：歌名命中常落在别的专辑上——`Complicated (The Matrix Mix)` 按歌名在 iTunes 只命中 `Let Go`、`Greatest Hits`、`12" Masters - The Essential Mixes`（不是 2002 单曲封面）。单曲标签的曲目不能拿专辑图凑；歌名搜索只作线索。
+   - **数字再版的封面可能是 CD 碟面图，不是封套正面**：如《红星一号》iTunes `1760540978` 的 600px 图是红五星碟面（"中國紅星系列"），实物封套正面是黄底「紅星壹號」——不能当 front cover 写，宁可留空（P6 S1，2026-12-30）。
+   - **term 里带 `&` 的艺人串会 0 命中**：`谢霆锋&蔡卓妍 释放` 搜不到，拆成 `谢霆锋 释放` 才命中 `釋放 (國)`（P6 S2）。
+   - **专辑名带笼统后缀时搜不到**：`无形的他全精选` 按原串 0 命中，去掉「全精选/精选/国语专辑/ disc2」等后缀得「无形的他」后命中 `無形的他 (國)`，须用曲目表重合（2/2）确认；本地 album 标签不改（P6 S2）。
 4. **Deezer**（CAA 无图且 iTunes 无匹配后的再查；P5 对 89 首「无图」再查一轮拿到 10 首 / 5 组）：
    - 先 `artist:"<艺人>" album:"<专辑>"` 检索，无结果再 plain 标题检索。
    - **plain 模式不校验艺人，会错配**：曾把 Avril Lavigne《I'm With You》错配到 Red Hot Chili Peppers《I'm with You》。第 2 轮起要求**标题精确 + 艺人相似**，专辑名先去 `[] () （）【】` 修饰归一重查。
@@ -74,7 +105,7 @@
    - Deezer 只有专辑版、没有单曲版时，单曲候选不要拿专辑图凑（Avril 三首单曲判无）。
 5. **无图**：留空，不硬凑。**注意旧结论已被推翻**：原记「P5 确认无图可找 89 首」是只按 album 标签搜 iTunes/Deezer 的结果；对这些组补做 MusicBrainz release-group 搜索 + CAA（2026-12-29）又找回 13 组 / 21 首（Avril 三单、Pink Floyd 四张 60 年代单曲、Westlife/BSB/LP/许巍），另有 25 组当时撞 MB 503 仍未定。真正无源（MB 无匹配 / CAA 404 / 非正式合集）才留空。
 
-**写入前核对**：候选封面先做独立核对（Deezer 封面逐像素比对 / Web 图目视 / MB release 曲目表重合 / 目录号对上，结果落 review 页），用户确认后才写（P5 §9–§13 口径）。Web 图片参考（百度百科 / 搜狐 / B站 / 虎扑 / 酷我等，以及碟面实拍）**只用于核对、不作写入来源**；核对依据写进 review 记录。
+**写入前核对**：候选封面先做独立核对（Deezer 封面逐像素比对 / Web 图目视 / MB release 曲目表重合 / 目录号对上 / MB 曲目时长与本地 Δ≤0.2s 精确吻合，结果落 review 页），用户确认后才写（P5 §9–§13 口径）。Web 图片参考（百度百科 / 搜狐 / B站 / 虎扑 / 酷我等，以及碟面实拍 / 拍卖实物照）**只用于核对、不作写入来源**；核对依据写进 review 记录。多源同图时：CAA 翻拍 + iTunes 数字图 + 网页实物照各自独立，均可写进核对依据，写入图选最干净的（一般 iTunes 600px）。
 
 **写入格式**：FLAC 嵌入 `PICTURE` block，MP3 写 `APIC`（Front Cover）；先用小样本验证 exiftool 写法与音频流不变。
 
