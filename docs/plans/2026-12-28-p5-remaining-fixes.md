@@ -256,3 +256,16 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 
 **剩余缺封面 64 首**：本轮 mb_error 25 组 / 33 首（MB 503，待补查）+ no_mb_match 9 组 / 13 首 + caa_404 4 组 / 4 首 + T3b 无标签 14 首。
 **runbook 同步**（`docs/runbook.md` §4/§6，与本次同批）：CAA 步写明「每次对缺图组重做 MB RG 搜索（不只查指纹命中）；release 曲目表排除同名 live 版；目录号 catno 定位；503 ≠ 无匹配」；iTunes 步加「歌名搜到的结果不得当候选」；无图步推翻旧「89 首无图」结论；写入前核对补 release 曲目表/目录号。
+
+## 14. 补记：§13 的 33 首补查 与 同专辑封面复用（2026-12-31，已完成）
+
+**① 33 首补查**（`out/p5/mbcaa_probe2.py` → `out/p5/mbcaa_probe_r2.json`，只读）：MB 搜索接口整站 503 反复（`x-ratelimit-zone: global`，Retry-After 2s），轮询恢复后对 25 组逐组查、503 退避重试，耗时约 44 分钟 → **无新增 caa_ok**；17 组 `no_mb_match`；8 组仍 `mb_error`。后用 MB browse（MBID 取自 P2 AcoustID 缓存）+ artist 查询（browse 不受 503 影响）核对：8 组中 6 组在 MB 无同名 release-group（BSB《2HOT》、Pink Floyd《Oakland Colliseum 9-5-77》、Westlife《真爱无敌》、动力火车《LIVE暴风现场》、谢霆锋《魔霆痴狂》《爱你想你 2030》）；另 2 组的专辑已在库里写过封面（见 ②）。并行会话（P6 S2）之后又用「去笼统后缀 + 繁体 + 时长吻合」复核这 25 组：写入 4 首（《無形的他》2、《释放》爱 1、LP《Leave out All the Rest (Live)》1，`out/p6/s2_apply.py`），其余留空。
+
+**② 同专辑封面复用**：扫描发现 4 首缺封面曲的 `album` 标签在库里已有核对过的封面，只因 `artist` 标签不同被分到别的组：
+- 容祖儿《怯》、Twins《恋爱在过天 (Live)》《神奇两女侠 (Live)》——同《新城主力唱好霆锋弦烧音乐Live》，复用 T2 的 iTunes 封面 `out/p3/covers/itunes/7ec7e22d2244.jpg`（432×600，85,329 B；T2 时已目视核对）；
+- 谢霆锋&蔡卓妍《爱》——同《释放》，P6 S2 已写（复用《釋放 (國)》封面）。
+
+我这边 2026-12-31 写 3 首（`out/p5/reuse3_apply.py`；dry-run 3 首 0 problems；`--apply` **ok 3 / fail 0**）：校验 3/3 通过（PICTURE=1、字节 md5=封面、type=Front、mime/宽高、STREAMINFO 前后一致，无 sig=0）；exiftool 抽检三首 Title/Artist/Album 不变 + Front Cover 432×600。打开 `dist/MusicPlayer.app` 自动重扫（13:33 新缓存）：**缺封面 54 → 51** ✓（缺年份 67 / 缺曲序 73 不变）。
+- 回滚快照保留未删（用户：暂时只做记录）：`out/p5/reuse3_apply_snapshot/`（3）+ `out/p5/mbcaa_apply_snapshot/`（21）。
+
+**③ 剩余缺封面 51 首**：全部无源可补（非正式合集 / 论坛资源 / 游戏原声 / 现场 / 单曲无封面 / 无标签曲），就此收尾。

@@ -77,6 +77,7 @@
 **来源优先级与操作**：
 
 1. **本地同目录 jpg**（P3 统计 193 张）：已有图直接用。注意尺寸——曾出现 1500×1500、>1MB 的大图，老 MP3 设备可能不显示或卡顿（`docs/research/2026-12-28-p4-apply.md` 遗留风险，待真机实测）。
+1b. **同专辑复用（按 album 归一化分组，别只看 artist+album）**：同一张专辑里 `artist` 标签不同的曲目（演唱会专辑的嘉宾曲、合作曲）要复用该专辑已核对并写入的封面，否则会因 artist 不同被漏组。例：演唱会专辑《新城主力唱好霆锋弦烧音乐Live》的 容祖儿《怯》、Twins《恋爱在过天 (Live)》《神奇两女侠 (Live)》复用谢霆锋组已写的 iTunes 封面；《释放》的 谢霆锋&蔡卓妍《爱》复用《釋放 (國)》封面（2026-12-31 补写 3 首，复验 54→51）。
 2. **Cover Art Archive（MB release-group / release + CAA）**：**每次都对缺图组重新做 MusicBrainz 检索**（不能只查指纹命中的 RG——P3 只查过 `cover_inputs.rg_ids` 的 127 个，把 Avril 三张单曲等整批漏成「无图」）。
    - 找 RG：`musicbrainz.org/ws/2/release-group/?query=releasegroup:"<归一专辑名>" AND artist:"<艺人>"&fmt=json`（专辑名先去 `[] () （）【】` 修饰），要求标题 sim≥1 且艺人 sim≥1。
    - **同名多版用 release 曲目表定夺**：对候选 RG 取 `release?release-group=<rgid>&inc=media+recordings`，逐 release 比对本地曲目名（重合数）。反例：Pink Floyd《Arnold Layne》搜索首条是 2020 同名「Arnold Layne (live)」单曲（错），应选 1967 单曲 `186a9cc6-…`；同法排除 live / remaster / 合辑。
