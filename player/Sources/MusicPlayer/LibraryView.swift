@@ -58,6 +58,8 @@ struct LibraryView: View {
                             onOpenImmersive: openImmersive
                         )
                     }
+                    // 右侧内容区（工具栏 + 主区 + 播放条）铺不透明底；侧栏留给透明材质
+                    .background(Color(nsColor: .windowBackgroundColor))
                 }
             }
             if state.isImmersive, state.player.currentTrack != nil {
@@ -70,7 +72,8 @@ struct LibraryView: View {
                     .zIndex(10)
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        // 窗口设为透明，侧栏的 .behindWindow 材质才能透出桌面壁纸（右侧内容区自己铺底）
+        .background(WindowChromeConfigurator())
         .onKeyboardShortcuts(state: state)
     }
 

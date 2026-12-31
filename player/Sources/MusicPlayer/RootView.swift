@@ -7,7 +7,10 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
+            // 曲库界面由 LibraryView 自己铺底（侧栏为透明材质，右侧内容区铺不透明底）；其余状态用窗口底色
+            if !showsLibrary {
+                Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
+            }
             if state.isLibraryUnmounted {
                 unmountedView
             } else {
@@ -49,6 +52,13 @@ struct RootView: View {
         } message: { fileName in
             Text("只删卡上 \(PlaylistReader.folderName)/\(fileName)（删除前先备份到本机 PlaylistBackups），不删音频文件。设备里的旧歌单需在设备上「全选删除歌单」后重新导入。")
         }
+    }
+
+    /// 仅「曲库已加载且 U 盘在」的 LibraryView 状态不铺窗口底色（让侧栏材质透出桌面）
+    private var showsLibrary: Bool {
+        guard !state.isLibraryUnmounted else { return false }
+        if case .done = state.phase { return true }
+        return false
     }
 
     // MARK: 歌单弹窗（错误 / 未保存确认 / 删除确认）

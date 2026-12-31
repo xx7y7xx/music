@@ -63,7 +63,11 @@ struct SidebarView: View {
             Divider()
             footer
         }
-        .background(Color(nsColor: .underPageBackgroundColor))
+        // 原生 .sidebar 材质：窗口透明（见 WindowChromeConfigurator），透出桌面壁纸 / 随深浅色自动适配
+        .background {
+            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+                .ignoresSafeArea()
+        }
         .onAppear { expandAncestors(of: state.currentPath) }
         .onChange(of: state.currentPath) { _, newPath in
             expandAncestors(of: newPath)
