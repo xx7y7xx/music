@@ -1,6 +1,6 @@
 # 2026-12-31 Phase 7 计划：流派补齐（927 首缺）+ 既有错值清洗（131 首）+ 写法规范（388 首）
 
-> 状态：**进行中 · 待写盘**（2026-12-31 12:00 立档；15:04 全量预览完成 282/282 组、`errors=0`；P7-3 口径已由用户确认，写入计划 `out/p7/apply/apply_plan.json` 与写盘脚本 `out/p7/genre_apply.py` 就绪并通过本地 13 文件真格式冒烟（含回滚逐字节还原）；**待用户在终端对 U 盘执行 `--apply`** → P7-5 重扫复核）。
+> 状态：**进行中 · 写盘完成，27 首 FLAC 音频受损暂缓修复**（2026-12-31 12:00 立档；15:04 全量预览 282/282 组完成；P7-4 写盘 18:38–20:47:50 跑完，**标签 1065/1065 全部写入成功**，但 C 阶段 PCM 校验 **27 首失败**（FLAC 尾端受损，详见 §11 与 [`docs/research/2026-12-31-p7-apply-damage.md`](../research/2026-12-31-p7-apply-damage.md)）；用户 2026-12-31 20:58 决定**暂不修复、暂不回滚**，待有原始文件时再补；P7-5 重扫待补完后进行）。
 > 前置调研：[`docs/research/2026-12-31-genre-sources-probe.md`](../research/2026-12-31-genre-sources-probe.md)（15 张样本专辑实测）、[`docs/research/2026-12-31-genre-standards-research.md`](../research/2026-12-31-genre-standards-research.md)（ID3 / DDEX / Apple / MusicBrainz / Spotify 规范）
 > 数据快照：播放器索引缓存 `~/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json`（1,446 首，2026-12-30 23:47 重扫后；S2 写盘 4 首封面未重扫，流派字段不受影响）
 > 上一阶段：[`2026-12-30-p6-remaining-fixes.md`](./2026-12-30-p6-remaining-fixes.md)（S1/S2 已写盘，S3–S5 待办；本阶段独立立项，不动 P6 硬缺陷口径）
@@ -79,8 +79,8 @@
 | P7-1 | 只读映射预览：`out/p7/genre_preview.py`（282 组 = 缺流派 278 键 + 清洗重判 4 个纯清洗键；927 缺 + 131 清洗 + 388 静态，带断言、断点续跑） | ✅ 2026-12-31 15:04 完成：282/282 组，errors=0，耗时 10492s（2h55m） |
 | P7-2 | 预览结果汇总：每组落到哪个粗类 / source / 置信度 / UNMAPPED 清单；`preview.json` | ✅ 2026-12-31：[`docs/research/2026-12-31-p7-preview-summary.md`](../research/2026-12-31-p7-preview-summary.md)（high 125 组 697 首、medium 50 组 139 首、low 87 组 193 首、未映射 20 组 29 首） |
 | P7-3 | 用户确认写入计划（哪些 high 自动写、medium 是否抽查、low 是否留空、`__test__` 是否跳过） | ✅ 2026-12-31 用户确认：high 全写；medium 全写并修正 3 处（`What Makes a Man` 跳过留空、`We've Got It Goin' On`→Pop、`Apples and Oranges`→Rock）；low 193 首全写；原声 7 首人工定 `Soundtrack`；`__test__` 跳过 → 计划 **1065 文件**（fill 903 + cleanup 131 + static 31），跳过 24 首；见 §10 |
-| P7-4 | 写盘：`out/p7/genre_apply.py`（快照 → 备份 → 写 Vorbis `GENRE` / ID3 `TCON` → 回读 + PCM / STREAMINFO 校验 → 可回滚） | 脚本就绪 + 本地 13 文件真格式测试通过（`--apply` 13/13、PCM bad=0、幂等重跑、`--rollback` 逐字节还原）；**待用户终端执行**（约 1–1.5h，见 §10 命令） |
-| P7-5 | 用户重扫播放器复核：缺流派 927 → 预期值（待预览后填）；错值 131 首改正 | 待 P7-4 |
+| P7-4 | 写盘：`out/p7/genre_apply.py`（快照 → 备份 → 写 Vorbis `GENRE` / ID3 `TCON` → 回读 + PCM / STREAMINFO 校验 → 可回滚） | ⚠️ 2026-12-31 20:47:50 跑完：B 1065/1065 ok（fill 903 / cleanup 131 / static 31；FLAC 823 / MP3 242）；C PCM **27 失败**（3 类：尾端截断 19、末帧损坏 7、中段缺帧 1），1038 通过；27 首均为 `in_place` 分支 FLAC；另 7 个大小回缩但 PCM 完整。用户决定暂不修复，见 §11 |
+| P7-5 | 用户重扫播放器复核：缺流派 927 → 预期值（待预览后填）；错值 131 首改正 | ⏳ 待 P7-4 遗留 27 首补齐后再重扫（标签已全部写入，重扫应显示流派补齐；27 首中《练习》可能因坏帧被播放器报错） |
 
 ## 8. 验收口径
 
@@ -95,6 +95,7 @@
 - 2026-12-31：`Pop\Rock`（反斜杠）等 31 首写法统一归入静态规范；`A Cappella` 6 首（Westlife《Gravity》）与 `Blues` / `Other` / `2013` 一并列重判组（数据源可给更准的粗类）。
 - 2026-12-31（P7-3）：用户确认写入范围：high 全写、medium 全写但 `Westlife《What Makes a Man》` 留空 / `Backstreet Boys《We've Got It Goin' On》`→`Pop` / `Pink Floyd《Apples and Oranges》`→`Rock`、low 193 首全写、原声 7 首（Daft Punk TRON 5 + Owl City The Croods 2）人工定 `Soundtrack`、`__test__` 1 首跳过。
 - 2026-12-31（P7-4）：写盘方式定稿 —— FLAC 改 Vorbis `GENRE`（padding 够原地写，否则顺序重写+原子替换）；MP3 重建 ID3v2 `TCON` 后拼回 v2 之后全部字节（ID3v1/APEv2/音频不动；原 v2.4 的 3 个文件保持 v2.4，其余 v2.3+UTF-16）；9 个带 ID3v2 前缀的 FLAC 前缀原样保留，其中 3 个前缀有 `TCON` 的静态规范文件同步前缀 `TCON`；备份只存标签区原始字节（音频区重写时逐字节拷贝并事后 ffmpeg PCM 校验），可精确回滚。
+- 2026-12-31（P7-4 执行后，20:58）：确认 27 首 FLAC 写盘后音频尾损（19 尾端截断 + 7 末帧损坏 + 1《练习》中段缺帧），标签 1065/1065 正确；用户决定**暂不修复、暂不回滚、暂不重拷**，保持现状并记录在案；有原始文件后再补这 27 首。`_keep_padding` 缺陷与“音频校验滞后到批末”记入 `docs/toolchain.md`。
 
 ## 10. P7-3 写入范围与 P7-4 执行说明（2026-12-31）
 
@@ -128,3 +129,19 @@ cd /Users/chenyang/source/music && python3 out/p7/genre_apply.py --apply >> out/
 - MP3 的 ID3v1 流派字节与 APEv2 `Genre` 原样保留（如 Owl City《Ocean Eyes》MP3 的 ID3v1/APE 仍为 `Blues`）；MusicPlayer / 本库设备读 ID3v2 `TCON`。
 - `Cooper PlayList/Owl City - Fireflies.mp3` 的 `TXXX:Genre`（`Electronic/Electropop/Synth-Pop/Pop`）原样保留，只新增/写 `TCON=Electronic`。
 - `Daft Punk/2010 - TRON...` 等 9 个带 ID3v2 前缀的 FLAC：前缀里没有 `TCON` 的 6 个前缀完全未动；3 个静态规范文件的前缀 `TCON` 已同步为规范值。
+
+## 11. P7-4 写盘结果与 27 首受损（2026-12-31）
+
+**结果**：`=== apply done: ok=1065/1065 write_fail=0 pcm_bad=27 ===`（20:47:50，总耗时 2h10m）。标签侧全部成功；音频侧 27 首 FLAC 受损，1038 首通过；另有 26 个文件大小比写后记录回缩 2–21 字节（其中 7 个 PCM 完整无影响）。
+
+| 受损分级 | 首数 | 情况 | 影响 |
+|---|---|---|---|
+| 尾端截断 | 19 | 前面 99.9% 逐采样一致，只缺最后 0.01–0.10s，无中间缺口 | 基本不可感知 |
+| 末帧损坏 | 7（周杰伦《最伟大的作品》整专） | 全采样解码，末帧约 0.08s 数据不一致；Apple 原生解码可完整解出 | 结尾可能有轻微异常 |
+| 中段缺帧 | 1（孙燕姿《练习》） | 3:59 处坏帧，严格解码停此（少 18.8s），宽容解码跳 0.09s 帧；`afconvert` 报 `bada` | **唯一可感知损失** |
+
+- 27 首全部为 `fill`（`（空）→ Pop` 24、`→ Metal` 1、`→ Rock` 1），流派标签已写对；**不要回滚标签**（回滚只能还原标签，救不回音频）。
+- 明细清单、核查方法、原因分析与后续见 [`docs/research/2026-12-31-p7-apply-damage.md`](../research/2026-12-31-p7-apply-damage.md)（原始数据 `out/p7/apply/PCM_BAD.txt`、`apply_results.jsonl`、`verify_results.jsonl`，均 gitignored）。
+- 原因（事实）：27 个受损文件全部走了 `in_place` 分支；该分支 `_keep_padding` 未扣掉新增字段长度，814 个 `in_place` FLAC 里 679 个实际增长了 2–21 字节，mutagen 仍走 `insert_bytes` 搬移整段音频（脚本原以为不搬）；`rewrite_prefix` 9 个与 `mp3_splice` 242 个零失败。系统日志未见 I/O 报错。
+- **决策（用户 2026-12-31 20:58）**：暂不修复、暂不回滚，U 盘保持现状；27 首清单留在案，日后有原始文件时只重拷这 27 首并补流派（均为 fill，写前需确认无流派）。
+- **教训（写入 toolchain）**：U 盘 FLAC 批量写标签不要走会移动音频的“原地插入”（或用 padding 计算真正保持 metadata 区大小），优先临时文件 + `fsync` + `os.replace`；且必须每个文件写完立即做 PCM 校验，不能批末统一验。

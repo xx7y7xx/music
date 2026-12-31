@@ -68,6 +68,7 @@
 - **既有值清洗（用户 2026-12-31 批准「需要清洗」，属「只补空缺」的例外）**：`Blues` / `Other` / `2013` / `A Cappella` 四类错值共 131 首（15 组）按同源重判覆盖；其余既有值按 `STATIC_MAP` 静态规范（`Pop\Rock`→`Pop/Rock` 等 31 首）。写前快照 + 备份 + 写后 PCM / STREAMINFO 校验，可回滚。
 - **设备读取**：MusicPlayer.app 读 MP3 `TCON` 与 FLAC Vorbis `GENRE`（无则前置 ID3 `TCON`），见 `docs/devices.md` §3；随身听流派显示未测。
 - **写盘实现（P7-4，`out/p7/genre_apply.py`）**：只改 FLAC Vorbis `GENRE`（单值 UTF-8）与 MP3 ID3v2 `TCON`（UTF-16）；MP3 的 ID3v1 / APEv2 与原有 ID3 版本（v2.3 保持 v2.3、原 v2.4 保持 v2.4）原样保留；带 ID3v2 前缀的 FLAC 前缀原样保留，仅当前缀里已有 `TCON` 时同步改成同值（避免双标签流派打架）。写前全量标签快照 + 标签区字节备份（`out/p7/apply/backup/`）+ MP3 PCM md5 基线，写后逐文件回读 + 全量 ffmpeg PCM md5 校验；`--rollback` 按字节还原。
+- **P7-4 执行结果（2026-12-31，教训）**：1065 个文件标签全部写对，但 **27 个 FLAC 音频尾部受损**（19 尾端截断 0.01–0.10s、7 末帧损坏、1 首《练习》中段缺帧），1038 通过；用户决定暂不修复，清单见 [`docs/research/2026-12-31-p7-apply-damage.md`](./research/2026-12-31-p7-apply-damage.md)。原因：`in_place` 分支 `_keep_padding` 没扣新增字段长度，Flac 元数据增长仍触发 mutagen 搬移整段音频，U 盘上 27 个丢尾；`rewrite_prefix` 与 `mp3_splice` 零失败。**以后写 U 盘 FLAC 的规则**：不改会移动音频的元数据长度（或用临时文件 + `fsync` + `os.replace`），且**每个文件写完立即校验该文件 PCM**，发现失败即停，不再批末统一验。
 
 ## 4. 缺封面
 
