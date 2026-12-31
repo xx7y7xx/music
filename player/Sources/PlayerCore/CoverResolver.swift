@@ -54,6 +54,18 @@ public final class CoverResolver: @unchecked Sendable {
         return nil
     }
 
+    /// 专辑封面：专辑目录（多碟时为上级专辑目录）的第一张 jpg → 专辑里第一首带内嵌封面的曲目 → nil。
+    /// 资料库视图用；不跨目录借图，拿不到返回 nil 由 UI 显示占位。
+    public func coverImage(for album: LibraryAlbum) -> NSImage? {
+        if let url = firstImageURL(inRelativeDirectory: album.imageDirectory) {
+            return loadFolderImage(url: url)
+        }
+        if let track = album.coverTrack {
+            return loadEmbeddedImage(for: track)
+        }
+        return nil
+    }
+
     /// 曲目封面的主色（平均色）；没有封面返回 nil。
     public func dominantColor(for track: Track) -> NSColor? {
         let key = "color:track:\(track.relativePath)|\(track.fileSize)|\(track.modifiedAt)"

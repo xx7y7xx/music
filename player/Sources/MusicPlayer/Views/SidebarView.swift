@@ -12,10 +12,37 @@ struct SidebarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
                     if state.index != nil {
+                        sectionLabel("资料库")
+                            .padding(.top, 2)
+                        SidebarLibraryRow(
+                            state: state,
+                            section: .albums,
+                            icon: "square.stack",
+                            title: "专辑",
+                            count: state.catalog?.albums.count,
+                            help: "专辑：按目录聚合的封面墙（首屏）"
+                        )
+                        SidebarLibraryRow(
+                            state: state,
+                            section: .artists,
+                            icon: "person.2",
+                            title: "艺术家",
+                            count: state.catalog?.artists.count,
+                            help: "艺术家：按歌手标签聚合（本地无艺人照片，用 2×2 专辑封面拼贴）"
+                        )
+                        SidebarLibraryRow(
+                            state: state,
+                            section: .songs,
+                            icon: "music.note",
+                            title: "歌曲",
+                            count: state.catalog?.songs.count,
+                            help: "歌曲：全库曲目表"
+                        )
+                        Divider()
+                            .padding(.vertical, 6)
+
                         HStack(spacing: 4) {
-                            Text("歌单")
-                                .font(.system(size: 10.5, weight: .bold))
-                                .foregroundStyle(.secondary)
+                            sectionLabel("歌单")
                             Spacer(minLength: 0)
                             Button {
                                 state.requestNewPlaylist()
@@ -43,6 +70,9 @@ struct SidebarView: View {
                         }
                         Divider()
                             .padding(.vertical, 6)
+
+                        sectionLabel("文件夹")
+                            .padding(.bottom, 2)
                     }
                     if let index = state.index {
                         ForEach(index.root.children, id: \.relativePath) { child in
@@ -140,6 +170,12 @@ struct SidebarView: View {
         .padding(10)
     }
 
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: .bold))
+            .foregroundStyle(.secondary)
+    }
+
     private func expandAncestors(of path: [String]) {
         guard !path.isEmpty else { return }
         for length in 1...path.count {
@@ -161,6 +197,8 @@ private struct SidebarNodeView: View {
     private var isExpanded: Bool { expanded.contains(key) }
     private var isActive: Bool {
         let browsing = state.problemCategory == nil
+            && state.playlistDraft == nil
+            && state.libraryRoute == .folders
             && state.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return browsing && state.selectedPlaylist == nil && state.currentPath == path
     }
@@ -221,6 +259,51 @@ private struct SidebarNodeView: View {
                 }
             }
         }
+    }
+}
+
+/// 侧栏「资料库」行（专辑 / 艺术家 / 歌曲）：样式对齐目录行与歌单行。
+private struct SidebarLibraryRow: View {
+    @ObservedObject var state: AppState
+    let section: AppState.LibrarySection
+    let icon: String
+    let title: String
+    let count: Int?
+    let help: String
+
+    private var isActive: Bool { state.highlightedLibrarySection == section }
+
+    var body: some View {
+        Button {
+            switch section {
+            case .albums: state.openLibrary(.albums)
+            case .artists: state.openLibrary(.artists)
+            case .songs: state.openLibrary(.songs)
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 11))
+                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                    .frame(width: 14)
+                Text(title)
+                    .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if let count {
+                    Text("\(count)")
+                        .font(.system(size: 10).monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .foregroundStyle(isActive ? Color.primary : Color.secondary)
+            .padding(.vertical, 4)
+            .padding(.horizontal, 5)
+            .background(isActive ? Color.accentColor.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }
 

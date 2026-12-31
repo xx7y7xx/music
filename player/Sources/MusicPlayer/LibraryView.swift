@@ -143,7 +143,7 @@ struct ToolbarView: View {
             .buttonStyle(.plain)
             .disabled(toggleDisabled)
             .opacity(toggleDisabled ? 0.45 : 1)
-            .help("只显示有待补项的曲目（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；目录网格只显示含待补项的目录")
+            .help("只显示有待补项的曲目（缺歌词 / 缺封面 / 缺标签字段 / 读取失败）；目录 / 专辑 / 艺术家网格只显示含待补项的条目")
 
             Spacer()
         }

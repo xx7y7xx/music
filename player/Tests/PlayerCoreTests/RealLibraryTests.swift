@@ -153,4 +153,33 @@ struct RealLibraryTests {
             #expect(abs((tryEverything.duration ?? 0) - 196.75) < 1.0)
         }
     }
+
+    /// 实盘资料库目录（专辑 / 艺术家 / 歌曲）：只读派生，检查不丢曲目、无空标题、id 不重复、多碟合并。
+    @Test func libraryCatalogSummary() throws {
+        guard let path = ProcessInfo.processInfo.environment["MUSIC_TEST_LIBRARY"], !path.isEmpty else { return }
+        let index = try LibraryScanner(rootURL: URL(fileURLWithPath: path)).scan()
+        let catalog = LibraryCatalog(tracks: index.tracks)
+
+        print("[real-library] catalog albums=\(catalog.albums.count) artists=\(catalog.artists.count) songs=\(catalog.songs.count)")
+        #expect(catalog.songs.count == index.tracks.count)
+        #expect(Set(catalog.albums.map(\.id)).count == catalog.albums.count)
+        #expect(Set(catalog.artists.map(\.id)).count == catalog.artists.count)
+        #expect(!catalog.albums.contains { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        #expect(!catalog.artists.contains { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+
+        // 多碟专辑合并成一张
+        let moment = catalog.albums.first { $0.imageDirectory == "孙燕姿/2003 - The Moment" }
+        #expect(moment != nil)
+        if let moment {
+            #expect(moment.tracks.count > 0)
+            #expect(moment.tracks.allSatisfy { $0.relativePath.contains("孙燕姿/2003 - The Moment/") })
+        }
+
+        for artist in catalog.artists {
+            print("[real-library] artist: \(artist.name) albums=\(artist.albums.count) tracks=\(artist.trackCount)")
+        }
+        for album in catalog.albums.prefix(12) {
+            print("[real-library] album: \(album.artist) / \(album.title) year=\(album.year.map(String.init) ?? "-") tracks=\(album.trackCount) cover=\(album.coverTrack != nil)")
+        }
+    }
 }

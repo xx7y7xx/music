@@ -18,6 +18,29 @@ final class AppState: ObservableObject {
     /// 封面解析器（扫描完成后创建）：目录 jpg → 内嵌封面 → 占位；主色取色。
     @Published private(set) var coverResolver: CoverResolver?
 
+    // MARK: 资料库视图（专辑 / 艺术家 / 歌曲）
+
+    /// 主区内容路由：资料库三视图 / 专辑详情 / 艺术家详情，或原目录视图（.folders）。
+    /// 默认首屏 = 专辑封面墙（见 docs/plans/2026-12-31-library-views.md）。
+    enum LibraryRoute: Equatable {
+        case folders
+        case albums
+        case artists
+        case songs
+        case album(String)
+        case artist(String)
+    }
+
+    enum LibrarySection: Equatable {
+        case albums
+        case artists
+        case songs
+    }
+
+    @Published var libraryRoute: LibraryRoute = .albums
+    /// 从索引派生出的专辑 / 艺术家 / 歌曲目录（扫描完成后构建；纯计算，不写盘）。
+    @Published private(set) var catalog: LibraryCatalog?
+
     // MARK: 界面导航（M3）
 
     /// 当前目录（从曲库根开始的目录名路径；空数组 = 根）。变化即写入「上次目录」。
@@ -68,6 +91,7 @@ final class AppState: ObservableObject {
 
     private enum PendingPlaylistAction {
         case navigate([String])
+        case openLibrary(LibraryRoute)
         case openPlaylist(String)
         case openProblemCategory(ProblemCategory)
         case locate(String)
@@ -138,6 +162,60 @@ final class AppState: ObservableObject {
         searchText = ""
         problemCategory = nil
         selectedPlaylist = nil
+        libraryRoute = .folders
+    }
+
+    /// 当前应高亮的侧栏「资料库」分区；主区被歌单 / 问题类别 / 搜索 / 歌单编辑占用或停在目录视图时为 nil。
+    var highlightedLibrarySection: LibrarySection? {
+        guard playlistDraft == nil, problemCategory == nil, selectedPlaylist == nil,
+              searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        switch libraryRoute {
+        case .albums, .album: return .albums
+        case .artists, .artist: return .artists
+        case .songs: return .songs
+        case .folders: return nil
+        }
+    }
+
+    /// 进入资料库视图（专辑 / 艺术家 / 歌曲 / 专辑详情 / 艺术家详情）。有未保存歌单草稿先确认。
+    func openLibrary(_ route: LibraryRoute) {
+        guard index != nil, let catalog else { return }
+        switch route {
+        case .album(let id): guard catalog.album(id: id) != nil else { return }
+        case .artist(let id): guard catalog.artist(id: id) != nil else { return }
+        default: break
+        }
+        if hasUnsavedPlaylistDraft {
+            promptUnsaved(action: .openLibrary(route))
+            return
+        }
+        performOpenLibrary(route)
+    }
+
+    private func performOpenLibrary(_ route: LibraryRoute) {
+        playlistDraft = nil
+        selectedPlaylist = nil
+        problemCategory = nil
+        searchText = ""
+        flashTrack = nil
+        showProblemPanel = false
+        libraryRoute = route
+    }
+
+    /// 重扫 / 换库后校验当前资料库路由是否还成立；不成立就回专辑墙。
+    private func validateLibraryRoute() {
+        guard let catalog else {
+            libraryRoute = .albums
+            return
+        }
+        switch libraryRoute {
+        case .album(let id):
+            if catalog.album(id: id) == nil { libraryRoute = .albums }
+        case .artist(let id):
+            if catalog.artist(id: id) == nil { libraryRoute = .albums }
+        case .folders, .albums, .artists, .songs:
+            break
+        }
     }
 
     /// 打开歌单：切到歌单视图，退出搜索 / 问题类别 / 筛选 / 问题面板。有未保存草稿先确认。
@@ -207,6 +285,7 @@ final class AppState: ObservableObject {
         searchText = ""
         problemCategory = nil
         selectedPlaylist = nil
+        libraryRoute = .folders
         onlyProblems = false
         showProblemPanel = false
         flashTrack = relativePath
@@ -308,6 +387,7 @@ final class AppState: ObservableObject {
         let token = scanToken
         phase = .scanning
         index = nil
+        catalog = nil
         playlists = []
         resolvedPlaylists = [:]
         playlistHashes = [:]
@@ -337,6 +417,7 @@ final class AppState: ObservableObject {
                     self.player.artworkProvider = { [weak self] track in
                         self?.coverResolver?.coverImage(for: track)
                     }
+                    self.catalog = LibraryCatalog(tracks: result.tracks)
                     self.index = result
                     self.searchText = ""
                     self.onlyProblems = false
@@ -355,14 +436,17 @@ final class AppState: ObservableObject {
                     case .launch:
                         self.restoreNavigation(in: result)
                         self.restoreResumeState(in: result)
+                        self.validateLibraryRoute()
                     case .remount:
                         // 停留在原目录（失效则回根），并恢复上次曲目 / 进度（保持暂停）。
                         if Self.folder(at: self.currentPath, in: result.root) == nil {
                             self.currentPath = []
                         }
                         self.restoreResumeState(in: result)
+                        self.validateLibraryRoute()
                     case .manual:
                         self.currentPath = []
+                        self.libraryRoute = .albums
                     }
                     self.isLibraryUnmounted = false
                     self.phase = .done
@@ -641,6 +725,7 @@ final class AppState: ObservableObject {
     private func performPending(_ action: PendingPlaylistAction) {
         switch action {
         case .navigate(let path): performNavigate(to: path)
+        case .openLibrary(let route): performOpenLibrary(route)
         case .openPlaylist(let fileName): performOpenPlaylist(fileName: fileName)
         case .openProblemCategory(let category): performOpenProblemCategory(category)
         case .locate(let relativePath): performLocate(relativePath: relativePath)

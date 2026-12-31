@@ -9,4 +9,6 @@ enum PlayerDefaults {
     static let lastTrackPath = "lastTrackPath"
     static let lastPosition = "lastPosition"
     static let lastDirectory = "lastDirectory"
+    /// 资料库专辑墙的排序方式（LibraryCatalog.AlbumSort.rawValue）。
+    static let albumSort = "libraryAlbumSort"
 }

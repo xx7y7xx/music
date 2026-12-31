@@ -19,7 +19,20 @@ struct ContentAreaView: View {
                 if !query.isEmpty {
                     SearchListView(state: state, marker: marker, query: query)
                 } else {
-                    FolderContentView(state: state, marker: marker)
+                    switch state.libraryRoute {
+                    case .folders:
+                        FolderContentView(state: state, marker: marker)
+                    case .albums:
+                        LibraryAlbumsView(state: state, marker: marker)
+                    case .album(let albumID):
+                        LibraryAlbumDetailView(state: state, marker: marker, albumID: albumID)
+                    case .artists:
+                        LibraryArtistsView(state: state, marker: marker)
+                    case .artist(let artistID):
+                        LibraryArtistDetailView(state: state, marker: marker, artistID: artistID)
+                    case .songs:
+                        LibrarySongsView(state: state, marker: marker)
+                    }
                 }
             }
         }
@@ -185,7 +198,7 @@ private struct BreadcrumbBar: View {
     }
 }
 
-private struct OnlyProblemsChip: View {
+struct OnlyProblemsChip: View {
     @ObservedObject var state: AppState
 
     var body: some View {
