@@ -1,9 +1,9 @@
 # 2026-12-30 MusicPlayer 只读引入 M1 Plus 歌单（方案 A）
 
-> 状态：**待批准**（用户 2026-12-30 选方案 A：只读浏览 + 按歌单播放；不含编辑 / 写回）。
+> 状态：**已完成**（选 A；2026-12-30 已实施并推送 `a4551b0`，用户验收通过，见 §12 实施记录）。
 > 格式依据：`docs/research/2026-12-30-m1plus-m3u-playlist.md`、`docs/devices.md` §5（实测：卡根 `_explaylist_data/*.m3u`，
 > 无头无 `#EXTINF`，一行一条 `A:\` + 反斜杠绝对路径，UTF-8 无 BOM，CRLF；导入靠设备侧「导入歌单」）。
-> 后续（方案 B：Mac 侧编辑写回）另立 plan，本方案只搭只读这一层。
+> 后续（方案 B：Mac 侧编辑写回）已另立 plan 并实施：`docs/plans/2026-12-30-player-playlist-editing.md`（提交 `9aaa061`）。
 
 ## 1. 现状（2026-12-30 读码）
 

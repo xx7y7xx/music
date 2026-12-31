@@ -1,6 +1,6 @@
 # 方案 B：MusicPlayer 编辑卡上歌单（只写 `_explaylist_data/*.m3u`）
 
-状态：待批准（2026-12-30）。前置设备实测已完成（`docs/research/2026-12-30-m1plus-m3u-playlist.md` 第二～四轮、`docs/devices.md` §5）。
+状态：已完成（提交 `9aaa061`；2026-12-30 实施并推送，用户确认测试通过——UI 拖拽换序 + 真机抽检，见 §12 实施记录）。前置设备实测已完成（`docs/research/2026-12-30-m1plus-m3u-playlist.md` 第二～四轮、`docs/devices.md` §5）。
 
 ## 1. 现状与前提
 
