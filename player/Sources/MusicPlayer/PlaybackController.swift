@@ -43,25 +43,21 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var currentTime: TimeInterval = 0
     @Published private(set) var duration: TimeInterval = 0
     /// 默认音量：初始值与静音恢复共用同一个常量。
-    static let defaultVolume: Double = 0.7
+    static let defaultVolume: Double = VolumeRules.defaultVolume
 
     @Published var volume: Double = PlaybackController.defaultVolume {
         didSet {
+            // 静音联动：音量 > 0 记下可恢复的音量并解除静音；拖到 0 视为静音。
+            muteMemory.volumeChanged(to: volume)
+            if isMuted != muteMemory.isMuted { isMuted = muteMemory.isMuted }
             engine.volume = Float(volume)
             UserDefaults.standard.set(volume, forKey: PlayerDefaults.volume)
-            // 静音联动：音量 > 0 记下可恢复的音量并解除静音；拖到 0 视为静音。
-            if volume > 0 {
-                volumeBeforeMute = volume
-                if isMuted { isMuted = false }
-            } else if !isMuted {
-                isMuted = true
-            }
         }
     }
     /// 静音（= 音量调到 0）；M 再按回到 `volumeBeforeMute`。
     @Published private(set) var isMuted = false
-    /// 最近一次非零音量；不持久化，初值与初始化见 `init()`。
-    private var volumeBeforeMute: Double = PlaybackController.defaultVolume
+    /// 静音联动的记忆（静音前音量 + 静音态）；不持久化，初值见 `init()`。
+    private var muteMemory = VolumeRules.MuteMemory(volume: VolumeRules.defaultVolume)
     @Published private(set) var repeatMode: RepeatMode = .off
     @Published private(set) var isShuffled = false
     @Published private(set) var errorMessage: String?
@@ -70,15 +66,14 @@ final class PlaybackController: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
-        if defaults.object(forKey: PlayerDefaults.volume) != nil {
-            volume = min(1, max(0, defaults.double(forKey: PlayerDefaults.volume)))
-        }
+        let savedVolume: Double? = defaults.object(forKey: PlayerDefaults.volume) != nil
+            ? defaults.double(forKey: PlayerDefaults.volume)
+            : nil
+        let initialVolume = VolumeRules.normalized(saved: savedVolume)
+        volume = initialVolume
         // 静音状态不持久化：按保存的音量还原；上次静音退出（volume == 0）时，M 恢复到默认音量。
-        if volume > 0 {
-            volumeBeforeMute = volume
-        } else {
-            isMuted = true
-        }
+        muteMemory = VolumeRules.MuteMemory(volume: initialVolume)
+        isMuted = muteMemory.isMuted
         if let raw = defaults.string(forKey: PlayerDefaults.repeatMode), let mode = RepeatMode(rawValue: raw) {
             repeatMode = mode
         }
@@ -154,7 +149,7 @@ final class PlaybackController: ObservableObject {
             stopTimer()
             saveResumeState()
         } else {
-            if duration > 0, currentTime >= duration - 0.05 {
+            if PlaybackRules.shouldRestartFromBeginning(currentTime: currentTime, duration: duration) {
                 engine.currentTime = 0
                 currentTime = 0
             }
@@ -180,7 +175,7 @@ final class PlaybackController: ObservableObject {
     func previous() {
         guard currentTrack != nil, rootURL != nil else { return }
         // 播放超过 3 秒：回到本曲开头
-        if currentTime > 3 {
+        if PlaybackRules.previousAction(currentTime: currentTime) == .restartCurrent {
             seek(to: 0)
             return
         }
@@ -194,7 +189,7 @@ final class PlaybackController: ObservableObject {
 
     func seek(to time: TimeInterval) {
         guard currentTrack != nil else { return }
-        let clamped = max(0, min(time, max(duration, 0)))
+        let clamped = PlaybackRules.clampedSeekTarget(time, duration: duration)
         engine.currentTime = clamped
         currentTime = clamped
         saveResumeState()
@@ -203,7 +198,7 @@ final class PlaybackController: ObservableObject {
 
     func scrub(to time: TimeInterval) {
         if isSeeking {
-            currentTime = max(0, min(time, max(duration, 0)))
+            currentTime = PlaybackRules.clampedSeekTarget(time, duration: duration)
         } else {
             seek(to: time)
         }
@@ -224,23 +219,18 @@ final class PlaybackController: ObservableObject {
 
     /// 音量步进（±0.05）：夹在 [0, 1]，保留两位小数避免浮点累积误差。
     func stepVolume(by delta: Double) {
-        let stepped = min(1, max(0, volume + delta))
-        volume = (stepped * 100).rounded() / 100
+        volume = VolumeRules.stepped(from: volume, by: delta)
     }
 
     /// 静音 / 恢复：把音量调到 0（didSet 记下可恢复的音量并置 isMuted）；再按回到静音前的音量。
     func toggleMute() {
-        volume = volume > 0 ? 0 : volumeBeforeMute
+        volume = muteMemory.toggledTarget(currentVolume: volume)
     }
 
     // MARK: 模式
 
     func cycleRepeatMode() {
-        switch repeatMode {
-        case .off: repeatMode = .all
-        case .all: repeatMode = .one
-        case .one: repeatMode = .off
-        }
+        repeatMode = repeatMode.next
         queue.repeatMode = repeatMode
         UserDefaults.standard.set(repeatMode.rawValue, forKey: PlayerDefaults.repeatMode)
     }
@@ -271,12 +261,7 @@ final class PlaybackController: ObservableObject {
     /// 保存续播位置（切歌、暂停、退出、每 2 秒各调一次）。
     func saveResumeState() {
         guard let track = currentTrack else { return }
-        let position: TimeInterval
-        if isSeeking {
-            position = max(0, currentTime)
-        } else {
-            position = max(0, min(currentTime, max(duration, 0)))
-        }
+        let position = PlaybackRules.resumePosition(currentTime: currentTime, duration: duration, isSeeking: isSeeking)
         let defaults = UserDefaults.standard
         defaults.set(track.relativePath, forKey: PlayerDefaults.lastTrackPath)
         defaults.set(position, forKey: PlayerDefaults.lastPosition)
@@ -299,7 +284,7 @@ final class PlaybackController: ObservableObject {
             engine.volume = Float(volume)
             let loaded = engine.duration
             duration = loaded > 0 ? loaded : (track.duration ?? 0)
-            let clamped = min(max(0, position), max(0, duration - 0.05))
+            let clamped = PlaybackRules.restorePosition(position, duration: duration)
             engine.currentTime = clamped
             currentTime = clamped
             isPlaying = false
@@ -487,7 +472,7 @@ final class PlaybackController: ObservableObject {
         if loaded > 0 { duration = loaded }
         currentTime = max(0, min(engine.currentTime, max(duration, 0)))
         // 播放中每 2 秒落盘一次续播位置（切歌 / 暂停 / 退出另有即时写入）。
-        if abs(currentTime - lastPersistedPosition) >= 2 {
+        if PlaybackRules.shouldPersistResumePosition(currentTime: currentTime, lastPersisted: lastPersistedPosition) {
             saveResumeState()
         }
     }

@@ -4,6 +4,15 @@ public enum RepeatMode: String, Codable, Sendable, Equatable {
     case off
     case all
     case one
+
+    /// 循环模式轮换：off → all → one → off。
+    public var next: RepeatMode {
+        switch self {
+        case .off: return .all
+        case .all: return .one
+        case .one: return .off
+        }
+    }
 }
 
 public enum AdvanceDecision: Equatable, Sendable {

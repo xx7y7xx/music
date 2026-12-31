@@ -20,22 +20,9 @@ final class AppState: ObservableObject {
 
     // MARK: 资料库视图（专辑 / 艺术家 / 歌曲）
 
-    /// 主区内容路由：资料库三视图 / 专辑详情 / 艺术家详情，或原目录视图（.folders）。
-    /// 默认首屏 = 专辑封面墙（见 docs/plans/2026-12-31-library-views.md）。
-    enum LibraryRoute: Equatable {
-        case folders
-        case albums
-        case artists
-        case songs
-        case album(String)
-        case artist(String)
-    }
-
-    enum LibrarySection: Equatable {
-        case albums
-        case artists
-        case songs
-    }
+    /// 主区内容路由 / 侧栏分区：类型已下沉到 PlayerCore（`PlayerCore.LibraryRoute` / `LibrarySection`）。
+    typealias LibraryRoute = PlayerCore.LibraryRoute
+    typealias LibrarySection = PlayerCore.LibrarySection
 
     @Published var libraryRoute: LibraryRoute = .albums
     /// 从索引派生出的专辑 / 艺术家 / 歌曲目录（扫描完成后构建；纯计算，不写盘）。
@@ -130,24 +117,14 @@ final class AppState: ObservableObject {
 
     /// 当前目录节点；路径失效时返回 nil。
     var currentFolder: FolderNode? {
-        guard let root = index?.root else { return nil }
-        return Self.folder(at: currentPath, in: root)
-    }
-
-    static func folder(at path: [String], in root: FolderNode) -> FolderNode? {
-        var node = root
-        for name in path {
-            guard let next = node.children.first(where: { $0.name == name }) else { return nil }
-            node = next
-        }
-        return node
+        index?.root.folder(at: currentPath)
     }
 
     // MARK: 导航动作
 
     /// 切到某个目录（侧栏或面包屑）；同时退出搜索与问题类别视图。有未保存草稿先确认。
     func navigate(to path: [String]) {
-        guard let root = index?.root, Self.folder(at: path, in: root) != nil else { return }
+        guard let root = index?.root, root.folder(at: path) != nil else { return }
         if hasUnsavedPlaylistDraft {
             promptUnsaved(action: .navigate(path))
             return
@@ -156,7 +133,7 @@ final class AppState: ObservableObject {
     }
 
     private func performNavigate(to path: [String]) {
-        guard let root = index?.root, Self.folder(at: path, in: root) != nil else { return }
+        guard let root = index?.root, root.folder(at: path) != nil else { return }
         playlistDraft = nil
         currentPath = path
         searchText = ""
@@ -167,14 +144,13 @@ final class AppState: ObservableObject {
 
     /// 当前应高亮的侧栏「资料库」分区；主区被歌单 / 问题类别 / 搜索 / 歌单编辑占用或停在目录视图时为 nil。
     var highlightedLibrarySection: LibrarySection? {
-        guard playlistDraft == nil, problemCategory == nil, selectedPlaylist == nil,
-              searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        switch libraryRoute {
-        case .albums, .album: return .albums
-        case .artists, .artist: return .artists
-        case .songs: return .songs
-        case .folders: return nil
-        }
+        LibraryNavigation.highlightedSection(
+            route: libraryRoute,
+            hasPlaylistDraft: playlistDraft != nil,
+            problemCategory: problemCategory,
+            selectedPlaylist: selectedPlaylist,
+            searchText: searchText
+        )
     }
 
     /// 进入资料库视图（专辑 / 艺术家 / 歌曲 / 专辑详情 / 艺术家详情）。有未保存歌单草稿先确认。
@@ -204,18 +180,7 @@ final class AppState: ObservableObject {
 
     /// 重扫 / 换库后校验当前资料库路由是否还成立；不成立就回专辑墙。
     private func validateLibraryRoute() {
-        guard let catalog else {
-            libraryRoute = .albums
-            return
-        }
-        switch libraryRoute {
-        case .album(let id):
-            if catalog.album(id: id) == nil { libraryRoute = .albums }
-        case .artist(let id):
-            if catalog.artist(id: id) == nil { libraryRoute = .albums }
-        case .folders, .albums, .artists, .songs:
-            break
-        }
+        libraryRoute = LibraryNavigation.validatedRoute(libraryRoute, catalog: catalog)
     }
 
     /// 打开歌单：切到歌单视图，退出搜索 / 问题类别 / 筛选 / 问题面板。有未保存草稿先确认。
@@ -264,10 +229,8 @@ final class AppState: ObservableObject {
 
     /// 问题面板里的「定位」：跳到曲目所在目录、清掉筛选并高亮该行。有未保存草稿先确认。
     func locate(relativePath: String) {
-        let components = relativePath.split(separator: "/").map(String.init)
-        guard !components.isEmpty else { return }
-        let folderPath = Array(components.dropLast())
-        if let root = index?.root, Self.folder(at: folderPath, in: root) == nil { return }
+        guard let root = index?.root,
+              LibraryNavigation.folderPath(forTrackAt: relativePath, root: root) != nil else { return }
         if hasUnsavedPlaylistDraft {
             promptUnsaved(action: .locate(relativePath))
             return
@@ -276,10 +239,8 @@ final class AppState: ObservableObject {
     }
 
     private func performLocate(relativePath: String) {
-        let components = relativePath.split(separator: "/").map(String.init)
-        guard !components.isEmpty else { return }
-        let folderPath = Array(components.dropLast())
-        if let root = index?.root, Self.folder(at: folderPath, in: root) == nil { return }
+        guard let root = index?.root,
+              let folderPath = LibraryNavigation.folderPath(forTrackAt: relativePath, root: root) else { return }
         playlistDraft = nil
         currentPath = folderPath
         searchText = ""
@@ -433,16 +394,37 @@ final class AppState: ObservableObject {
                         self.selectedPlaylist = nil
                     }
                     switch reason {
-                    case .launch:
-                        self.restoreNavigation(in: result)
-                        self.restoreResumeState(in: result)
-                        self.validateLibraryRoute()
-                    case .remount:
-                        // 停留在原目录（失效则回根），并恢复上次曲目 / 进度（保持暂停）。
-                        if Self.folder(at: self.currentPath, in: result.root) == nil {
-                            self.currentPath = []
+                    case .launch, .remount:
+                        // 启动：恢复上次目录 + 上次曲目 / 进度；
+                        // 重挂：停留在原目录（失效则回根），并恢复上次曲目 / 进度（保持暂停）。
+                        let defaults = UserDefaults.standard
+                        let savedDirectory: [String]
+                        if reason == .launch {
+                            savedDirectory = defaults.stringArray(forKey: PlayerDefaults.lastDirectory) ?? []
+                        } else {
+                            savedDirectory = self.currentPath
                         }
-                        self.restoreResumeState(in: result)
+                        let plan = ResumePlanner.plan(
+                            savedDirectory: savedDirectory,
+                            savedTrackPath: defaults.string(forKey: PlayerDefaults.lastTrackPath),
+                            savedPosition: defaults.double(forKey: PlayerDefaults.lastPosition),
+                            index: result
+                        )
+                        self.currentPath = plan.directory
+                        if let staleNotice = plan.staleTrackNotice {
+                            // 上次曲目已不在曲库里：清掉记录，只保留上次目录，并提示。
+                            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
+                            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
+                            self.notice = staleNotice
+                        }
+                        if let restore = plan.restore {
+                            self.player.restore(
+                                track: restore.track,
+                                position: restore.position,
+                                queueTrackIDs: restore.queueTrackIDs,
+                                startAt: restore.startIndex
+                            )
+                        }
                         self.validateLibraryRoute()
                     case .manual:
                         self.currentPath = []
@@ -474,26 +456,20 @@ final class AppState: ObservableObject {
     // MARK: - 歌单编辑动作（方案 B）
 
     func isPlaylistEditable(_ resolved: ResolvedPlaylist) -> Bool {
-        playlistEditLockReason(resolved) == nil
+        PlaylistEditPolicy.isEditable(resolved)
     }
 
     func playlistEditLockReason(_ resolved: ResolvedPlaylist) -> String? {
-        if let readError = resolved.playlist.readError {
-            return "歌单无法读取（\(readError)），已锁定为只读"
-        }
-        if resolved.rows.contains(where: { if case .invalid = $0 { return true }; return false }) {
-            return "歌单含无法解析的行，已锁定为只读（避免写回时损坏）；请先在文本编辑器里修好卡上文件"
-        }
-        return nil
+        PlaylistEditPolicy.lockReason(resolved)
     }
 
     /// 可快捷添加的目标歌单（编辑中 / 锁定歌单不出现）
     var editablePlaylists: [Playlist] {
-        guard playlistDraft == nil else { return [] }
-        return playlists.filter { playlist in
-            guard let resolved = resolvedPlaylists[playlist.fileName] else { return false }
-            return isPlaylistEditable(resolved)
-        }
+        PlaylistEditPolicy.editablePlaylists(
+            playlists: playlists,
+            resolved: resolvedPlaylists,
+            isEditing: playlistDraft != nil
+        )
     }
 
     func beginEditingPlaylist(fileName: String) {
@@ -540,12 +516,7 @@ final class AppState: ObservableObject {
     }
 
     private func defaultNewPlaylistName() -> String {
-        let base = "新建歌单"
-        let existing = Set(playlists.map { $0.name.lowercased() })
-        if !existing.contains(base.lowercased()) { return base }
-        var n = 2
-        while existing.contains("\(base) \(n)".lowercased()) { n += 1 }
-        return "\(base) \(n)"
+        PlaylistEditPolicy.defaultNewPlaylistName(existingNames: playlists.map(\.name))
     }
 
     func updateDraftName(_ name: String) {
@@ -657,31 +628,33 @@ final class AppState: ObservableObject {
         guard let index, let rootURL = libraryRootURL else { return }
         guard let resolved = resolvedPlaylists[fileName], isPlaylistEditable(resolved) else { return }
         let currentHash = (try? PlaylistStore.hashOfFile(rootURL: rootURL, fileName: fileName)) ?? nil
-        guard let currentHash, currentHash == playlistHashes[fileName] else {
-            reloadPlaylists()
-            notice = "卡上歌单已变化，已刷新，请重试"
-            return
-        }
-        guard var draft = PlaylistDraft(playlist: resolved.playlist, baseHash: currentHash) else {
-            playlistDialog = .error(title: "无法添加", message: "这个歌单已锁定为只读（含无法解析的行）。")
-            return
-        }
-        if draft.rows.contains(where: { $0.relativePath == track.relativePath }) {
-            notice = "「\(track.title ?? track.fileName)」已在歌单「\(draft.name)」中"
-            return
-        }
         do {
-            try draft.append(relativePath: track.relativePath)
-            let savedFileName = try PlaylistStore.save(
-                draft: draft,
-                rootURL: rootURL,
-                existingFileNames: playlists.map(\.fileName),
-                libraryPaths: Set(index.tracks.map(\.relativePath)),
-                backupRoot: PlaylistStore.defaultBackupRootURL()
+            let decision = try PlaylistEditPolicy.quickAddDecision(
+                resolved: resolved,
+                currentHash: currentHash,
+                expectedHash: playlistHashes[fileName],
+                track: track
             )
-            reloadPlaylists()
-            let name = (savedFileName as NSString).deletingPathExtension
-            notice = "已添加到歌单「\(name)」；在设备上「全选删除歌单」后点「导入歌单」生效"
+            switch decision {
+            case .append(let draft):
+                let savedFileName = try PlaylistStore.save(
+                    draft: draft,
+                    rootURL: rootURL,
+                    existingFileNames: playlists.map(\.fileName),
+                    libraryPaths: Set(index.tracks.map(\.relativePath)),
+                    backupRoot: PlaylistStore.defaultBackupRootURL()
+                )
+                reloadPlaylists()
+                let name = (savedFileName as NSString).deletingPathExtension
+                notice = "已添加到歌单「\(name)」；在设备上「全选删除歌单」后点「导入歌单」生效"
+            case .staleCard:
+                reloadPlaylists()
+                notice = "卡上歌单已变化，已刷新，请重试"
+            case .locked(let message):
+                playlistDialog = .error(title: "无法添加", message: message)
+            case .alreadyInPlaylist(let noticeMessage):
+                notice = noticeMessage
+            }
         } catch {
             playlistDialog = .error(title: "添加失败", message: Self.message(for: error))
         }
@@ -847,35 +820,5 @@ final class AppState: ObservableObject {
                 self.startScan(path: path, reason: .remount)
             }
         }
-    }
-
-    // MARK: - 启动恢复（M6：上次目录 + 上次曲目 / 位置）
-
-    private func restoreNavigation(in index: LibraryIndex) {
-        let saved = UserDefaults.standard.stringArray(forKey: PlayerDefaults.lastDirectory) ?? []
-        if Self.folder(at: saved, in: index.root) != nil {
-            currentPath = saved
-        } else {
-            currentPath = []
-        }
-    }
-
-    private func restoreResumeState(in index: LibraryIndex) {
-        let defaults = UserDefaults.standard
-        guard let path = defaults.string(forKey: PlayerDefaults.lastTrackPath), !path.isEmpty else { return }
-        let position = max(0, defaults.double(forKey: PlayerDefaults.lastPosition))
-        guard let track = index.tracks.first(where: { $0.relativePath == path }) else {
-            // 上次曲目已不在曲库里：清掉记录，只保留上次目录（已由 restoreNavigation 恢复），并提示。
-            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
-            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
-            notice = "上次播放的曲目已不存在"
-            return
-        }
-        let components = path.split(separator: "/").map(String.init)
-        let folderPath = Array(components.dropLast())
-        guard let folder = Self.folder(at: folderPath, in: index.root) else { return }
-        let queue = folder.tracks.map(\.relativePath)
-        guard let start = queue.firstIndex(of: path) else { return }
-        player.restore(track: track, position: position, queueTrackIDs: queue, startAt: start)
     }
 }

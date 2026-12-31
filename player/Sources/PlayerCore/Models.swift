@@ -140,6 +140,18 @@ public final class FolderNode {
     }
 }
 
+extension FolderNode {
+    /// 沿目录名逐级向下查找（空路径 = 本节点）；任一层不存在返回 nil。
+    public func folder(at path: [String]) -> FolderNode? {
+        var node = self
+        for name in path {
+            guard let next = node.children.first(where: { $0.name == name }) else { return nil }
+            node = next
+        }
+        return node
+    }
+}
+
 public struct ScanStats: Equatable, Sendable {
     public var totalAudioFiles: Int
     public var cacheHits: Int
