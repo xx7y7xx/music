@@ -232,7 +232,7 @@ jq -r '.tasks[] | "\(.id)\t\(.count)"' docs/research/2026-12-28-p5-remaining-wor
 **剩余缺封面 85 首**：Deezer/iTunes 都没有 56 + T3b 无标签 14 + T1 无候选 13 + ID3v2 前缀 FLAC 跳过 1（Linkin Park《Leave out All the Rest (Live)》）+ Various Artists 无效候选 1。56 首的构成：Avril 三首单曲（两源只有《Let Go》专辑版，不配单曲封面）、后街男孩/Westlife 等非正式合集与论坛资源、CS音乐/劲舞团/FIFA 11 等游戏原声、演唱会现场、谢霆锋其余单曲与精选、动力火车《LIVE暴风现场》、许巍《一时》《留声十年》等。
 
 **范围外观察（只记录，未动）**：
-- `许巍/许巍 - 像风一样自由 (Live).flac` 的实际内容是《美丽的女人》（《爱如少年》第 6 首）：AcoustID 指纹 score 1.0（`out/p2/acoustid.jsonl` → recording cf6e9608-…《美丽的女人》197.0s，release 爱如少年 track position 6）、AudioTranscribe 转写歌词与《美丽的女人》一致（「心里总有个梦想…」）、百度百科/MusicBrainz/iTunes 曲序三方吻合；文件名是旧错名，标签与封面均正确，未改名。
+- `许巍/许巍 - 像风一样自由 (Live).flac` 的实际内容是《美丽的女人》（《爱如少年》第 6 首）：AcoustID 指纹 score 1.0（`out/p2/acoustid.jsonl` → recording cf6e9608-…《美丽的女人》197.0s，release 爱如少年 track position 6）、AudioTranscribe 转写歌词与《美丽的女人》一致（「心里总有个梦想…」）、百度百科/MusicBrainz/iTunes 曲序三方吻合；文件名是旧错名，标签与封面均正确→ 2026-12-31 用户批准改名（`许巍/许巍 - 像风一样自由 (Live).flac` → `许巍/许巍 - 美丽的女人.flac`，md5 不变 `9f5bf828…`）；后经曲库整理并入 `许巍/2008 - 爱如少年/06 - 美丽的女人.flac`。
 - 本地《爱如少年》只有 9/13 首（缺《故事》《天使》《难忘的一天》《风行》）。
 
 ## 13. 补充：剩余 85 首里的 MB+CAA 回收（2026-12-29 深夜，已完成）
