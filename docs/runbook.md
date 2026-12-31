@@ -62,11 +62,12 @@
 - **来源顺序**（每张缺流派专辑先走 iTunes，失败再退 MB）：
   1. **iTunes Search API** `primaryGenreName`（主源，high）：`search?term=<主艺人>+<专辑>&entity=album&country=TW`（无果再 US）→ 候选按专辑名/艺人 sim 过滤 → `lookup?id=&entity=song` 拉曲目表 → **整专匹配**（曲目标题归一相同/包含 + 时长 Δ≤3s，配对数 ≥0.8×min(本地组曲目数, 候选曲目数)；单曲组另需专辑名 sim≥1 或候选 ≤6 首）。**不要按文本 top1 直接取**（`范特西` 会错配 `依然范特西`、`Avril Lavigne` 会错配 `Head Above Water`）。TW 区返回繁体中文，先繁转简再映射。
   2. **MusicBrainz release-group genres**（medium）：`releasegroup:"<专辑>" AND artist:"<艺人>"`（原 + 繁体变体，标题 sim≥1）→ `release-group/<id>?inc=genres` → 取 count 最高且能映射进 24 词表的。
-  3. **MusicBrainz artist genres**（low）：`artist/?query=<艺人>` → `artist/<id>?inc=genres`；只作建议，不自动写。
-  4. 都没有 / 映射不上词表 → **留空**（标 `UNMAPPED` / `none` 交人工）。
+  3. **MusicBrainz artist genres**（low）：`artist/?query=<艺人>` → `artist/<id>?inc=genres`；默认只作建议不自动写；**2026-12-31 P7 批次经用户确认 193 首全部写入**。
+  4. 都没有 / 映射不上词表 → **留空**（标 `UNMAPPED` / `none` 交人工）。P7 批次里 7 首未映射电影原声（Daft Punk《TRON: Legacy》5、Owl City《The Croods》2）经用户确认为 `Soundtrack`。
 - **映射**：iTunes 繁中名与 MB 细流派统一映射进 24 词表（`out/p7/genre_preview.py` 的 `RAW_MAP`）；`mandopop`→`Pop`、`nu metal`→`Metal`、`disco`→`Electronic`、`pop rock`→`Pop/Rock`…；`ballad`→`Pop`、`a cappella`→`Vocal`。
 - **既有值清洗（用户 2026-12-31 批准「需要清洗」，属「只补空缺」的例外）**：`Blues` / `Other` / `2013` / `A Cappella` 四类错值共 131 首（15 组）按同源重判覆盖；其余既有值按 `STATIC_MAP` 静态规范（`Pop\Rock`→`Pop/Rock` 等 31 首）。写前快照 + 备份 + 写后 PCM / STREAMINFO 校验，可回滚。
 - **设备读取**：MusicPlayer.app 读 MP3 `TCON` 与 FLAC Vorbis `GENRE`（无则前置 ID3 `TCON`），见 `docs/devices.md` §3；随身听流派显示未测。
+- **写盘实现（P7-4，`out/p7/genre_apply.py`）**：只改 FLAC Vorbis `GENRE`（单值 UTF-8）与 MP3 ID3v2 `TCON`（UTF-16）；MP3 的 ID3v1 / APEv2 与原有 ID3 版本（v2.3 保持 v2.3、原 v2.4 保持 v2.4）原样保留；带 ID3v2 前缀的 FLAC 前缀原样保留，仅当前缀里已有 `TCON` 时同步改成同值（避免双标签流派打架）。写前全量标签快照 + 标签区字节备份（`out/p7/apply/backup/`）+ MP3 PCM md5 基线，写后逐文件回读 + 全量 ffmpeg PCM md5 校验；`--rollback` 按字节还原。
 
 ## 4. 缺封面
 

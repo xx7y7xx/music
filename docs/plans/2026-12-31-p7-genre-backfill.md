@@ -1,6 +1,6 @@
 # 2026-12-31 Phase 7 计划：流派补齐（927 首缺）+ 既有错值清洗（131 首）+ 写法规范（388 首）
 
-> 状态：**进行中**（2026-12-31 12:00 立档；用户已定口径 = 24 词表、单值英文粗类；已确认「需要清洗」；**只读映射预览脚本 `out/p7/genre_preview.py` 已就绪并冒烟通过，待跑全量预览 → 用户确认写入计划 → 写盘**）。
+> 状态：**进行中 · 待写盘**（2026-12-31 12:00 立档；15:04 全量预览完成 282/282 组、`errors=0`；P7-3 口径已由用户确认，写入计划 `out/p7/apply/apply_plan.json` 与写盘脚本 `out/p7/genre_apply.py` 就绪并通过本地 13 文件真格式冒烟（含回滚逐字节还原）；**待用户在终端对 U 盘执行 `--apply`** → P7-5 重扫复核）。
 > 前置调研：[`docs/research/2026-12-31-genre-sources-probe.md`](../research/2026-12-31-genre-sources-probe.md)（15 张样本专辑实测）、[`docs/research/2026-12-31-genre-standards-research.md`](../research/2026-12-31-genre-standards-research.md)（ID3 / DDEX / Apple / MusicBrainz / Spotify 规范）
 > 数据快照：播放器索引缓存 `~/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json`（1,446 首，2026-12-30 23:47 重扫后；S2 写盘 4 首封面未重扫，流派字段不受影响）
 > 上一阶段：[`2026-12-30-p6-remaining-fixes.md`](./2026-12-30-p6-remaining-fixes.md)（S1/S2 已写盘，S3–S5 待办；本阶段独立立项，不动 P6 硬缺陷口径）
@@ -76,10 +76,10 @@
 
 | 步 | 内容 | 状态 |
 |---|---|---|
-| P7-1 | 只读映射预览：`out/p7/genre_preview.py`（282 组 = 缺流派 278 键 + 清洗重判 4 个纯清洗键；927 缺 + 131 清洗 + 388 静态，带断言、断点续跑） | 脚本就绪 + 冒烟 3 组通过（2026-12-31）；**待跑全量**（约 15–40 分钟，交用户终端执行） |
-| P7-2 | 预览结果汇总：每组落到哪个粗类 / source / 置信度 / UNMAPPED 清单；`preview.json` | 待 P7-1 |
-| P7-3 | 用户确认写入计划（哪些 high 自动写、medium 是否抽查、low 是否留空、`__test__` 是否跳过） | 待 P7-2 |
-| P7-4 | 写盘：`out/p7/genre_apply.py`（快照 → 备份 → 写 Vorbis `GENRE` / ID3 `TCON` → 回读 + PCM / STREAMINFO 校验 → 可回滚） | 待 P7-3 |
+| P7-1 | 只读映射预览：`out/p7/genre_preview.py`（282 组 = 缺流派 278 键 + 清洗重判 4 个纯清洗键；927 缺 + 131 清洗 + 388 静态，带断言、断点续跑） | ✅ 2026-12-31 15:04 完成：282/282 组，errors=0，耗时 10492s（2h55m） |
+| P7-2 | 预览结果汇总：每组落到哪个粗类 / source / 置信度 / UNMAPPED 清单；`preview.json` | ✅ 2026-12-31：[`docs/research/2026-12-31-p7-preview-summary.md`](../research/2026-12-31-p7-preview-summary.md)（high 125 组 697 首、medium 50 组 139 首、low 87 组 193 首、未映射 20 组 29 首） |
+| P7-3 | 用户确认写入计划（哪些 high 自动写、medium 是否抽查、low 是否留空、`__test__` 是否跳过） | ✅ 2026-12-31 用户确认：high 全写；medium 全写并修正 3 处（`What Makes a Man` 跳过留空、`We've Got It Goin' On`→Pop、`Apples and Oranges`→Rock）；low 193 首全写；原声 7 首人工定 `Soundtrack`；`__test__` 跳过 → 计划 **1065 文件**（fill 903 + cleanup 131 + static 31），跳过 24 首；见 §10 |
+| P7-4 | 写盘：`out/p7/genre_apply.py`（快照 → 备份 → 写 Vorbis `GENRE` / ID3 `TCON` → 回读 + PCM / STREAMINFO 校验 → 可回滚） | 脚本就绪 + 本地 13 文件真格式测试通过（`--apply` 13/13、PCM bad=0、幂等重跑、`--rollback` 逐字节还原）；**待用户终端执行**（约 1–1.5h，见 §10 命令） |
 | P7-5 | 用户重扫播放器复核：缺流派 927 → 预期值（待预览后填）；错值 131 首改正 | 待 P7-4 |
 
 ## 8. 验收口径
@@ -93,3 +93,38 @@
 - 2026-12-31：用户确认词表用 24 词草案（单值英文粗类）；确认「先跑只读映射预览再定」；确认「需要清洗」旧错值；询问 FLAC 测试必要性 → 查证已实证，免测。
 - 2026-12-31：流派不采用 Deezer（日文化）；MB 只作回退（覆盖低、限速）；iTunes 为主源但必须整专匹配（文本 top1 会错配，如范特西→依然范特西）。
 - 2026-12-31：`Pop\Rock`（反斜杠）等 31 首写法统一归入静态规范；`A Cappella` 6 首（Westlife《Gravity》）与 `Blues` / `Other` / `2013` 一并列重判组（数据源可给更准的粗类）。
+- 2026-12-31（P7-3）：用户确认写入范围：high 全写、medium 全写但 `Westlife《What Makes a Man》` 留空 / `Backstreet Boys《We've Got It Goin' On》`→`Pop` / `Pink Floyd《Apples and Oranges》`→`Rock`、low 193 首全写、原声 7 首（Daft Punk TRON 5 + Owl City The Croods 2）人工定 `Soundtrack`、`__test__` 1 首跳过。
+- 2026-12-31（P7-4）：写盘方式定稿 —— FLAC 改 Vorbis `GENRE`（padding 够原地写，否则顺序重写+原子替换）；MP3 重建 ID3v2 `TCON` 后拼回 v2 之后全部字节（ID3v1/APEv2/音频不动；原 v2.4 的 3 个文件保持 v2.4，其余 v2.3+UTF-16）；9 个带 ID3v2 前缀的 FLAC 前缀原样保留，其中 3 个前缀有 `TCON` 的静态规范文件同步前缀 `TCON`；备份只存标签区原始字节（音频区重写时逐字节拷贝并事后 ffmpeg PCM 校验），可精确回滚。
+
+## 10. P7-3 写入范围与 P7-4 执行说明（2026-12-31）
+
+**写入计划（`out/p7/apply/apply_plan.json`，1065 个文件）**
+
+| 类别 | 文件/首数 | 说明 |
+|---|---|---|
+| fill（补缺流派） | 903 | 缺流派 927 − `__test__` 1 − 未映射 22 − `What Makes a Man` 跳过 1 |
+| cleanup（错值覆盖） | 131 | 15 组全部（含人工 Soundtrack 的 The Croods 1 首） |
+| static（写法规范） | 31 | `Pop\Rock`→`Pop/Rock` 20 等 |
+| **合计** | **1065** | FLAC 823 + MP3 242 |
+| 跳过 | 24 | 未映射（非原声）22 + `__test__` 1 + `What Makes a Man` 1 |
+
+- 写入后预期：缺流派 927 → 24；错值 131 → 0；不规范写法 31 → 0；`keepPaths` 8 首与其余 357 首规范值不动。
+- 预览口径拆分：high 696 首（697 减 `__test__` 1）、medium 138 首（139 减 `What Makes a Man` 1，含 2 首人工改判）、low 193 首、人工 Soundtrack 7 首、静态 31 首 → 合计 1065。
+
+**执行命令（用户终端，输出落盘 `out/p7/apply/apply.log`，可断点续跑）**
+
+```bash
+cd /Users/chenyang/source/music && python3 out/p7/genre_apply.py --apply >> out/p7/apply/apply.log 2>&1; tail -5 out/p7/apply/apply.log
+```
+
+- 预计耗时 1–1.5 小时（824 个 FLAC 中约 80% 无 padding 需整文件顺序重写 26GB + 242 个 MP3 + 全量 ffmpeg PCM 校验），期间不要拔 U 盘。
+- 中断后重跑同一命令即可（已完成文件记在 `apply_results.jsonl` 会跳过；写到一半遗留的 `.p7tmp` 会被清掉重写）。
+- 回滚：`python3 out/p7/genre_apply.py --rollback >> out/p7/apply/apply.log 2>&1; tail -3 out/p7/apply/apply.log`（按 `backup/*.meta` 恢复标签区原始字节，已本地测试 13/13 逐字节还原；回滚后会清掉旧的 results/report）。
+- 仅重跑校验：`python3 out/p7/genre_apply.py --verify >> out/p7/apply/apply.log 2>&1; tail -3 out/p7/apply/apply.log`。
+- 写后需用户重扫 MusicPlayer 索引（P7-5）核对：缺流派、错值、`Pop\Rock` 等。
+
+**已知保留项（不在本次写入范围，写后记入 followups）**
+
+- MP3 的 ID3v1 流派字节与 APEv2 `Genre` 原样保留（如 Owl City《Ocean Eyes》MP3 的 ID3v1/APE 仍为 `Blues`）；MusicPlayer / 本库设备读 ID3v2 `TCON`。
+- `Cooper PlayList/Owl City - Fireflies.mp3` 的 `TXXX:Genre`（`Electronic/Electropop/Synth-Pop/Pop`）原样保留，只新增/写 `TCON=Electronic`。
+- `Daft Punk/2010 - TRON...` 等 9 个带 ID3v2 前缀的 FLAC：前缀里没有 `TCON` 的 6 个前缀完全未动；3 个静态规范文件的前缀 `TCON` 已同步为规范值。
