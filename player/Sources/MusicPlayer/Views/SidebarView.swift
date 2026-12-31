@@ -126,6 +126,7 @@ struct SidebarView: View {
             Spacer(minLength: 0)
             Menu {
                 Button("重新扫描") { state.rescan() }
+                Toggle("启动时检查更新", isOn: $state.isStartupCheckUpdatesEnabled)
                 Divider()
                 Button("选择其他文件夹…") { state.chooseLibrary() }
             } label: {
@@ -136,7 +137,7 @@ struct SidebarView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("曲库操作：重新扫描 / 选择其他文件夹")
+            .help("曲库操作：重新扫描 / 启动时检查更新 / 选择其他文件夹")
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
@@ -144,6 +145,49 @@ struct SidebarView: View {
     }
 
     private var footer: some View {
+        VStack(spacing: 0) {
+            if let refresh = state.backgroundRefresh {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(refreshSummary(refresh))
+                        .font(.system(size: 10.5).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .help(refreshHelp(refresh))
+            }
+            problemButton
+        }
+    }
+
+    /// 后台刷新进度小字（阶段 1 枚举目录期间还没有进度，只显示「后台刷新中…」）。
+    private func refreshSummary(_ refresh: AppState.BackgroundRefresh) -> String {
+        if let p = refresh.progress, p.filesFound > 0 {
+            return "后台刷新中 \(p.filesProcessed)/\(p.filesFound)"
+        }
+        return "后台刷新中…"
+    }
+
+    private func refreshHelp(_ refresh: AppState.BackgroundRefresh) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MM-dd HH:mm"
+        var parts = ["后台刷新：不挡界面，完成只换数据（不重置导航 / 搜索 / 播放）"]
+        parts.append("首屏缓存生成于 \(formatter.string(from: refresh.sourceGeneratedAt))")
+        if let stats = state.lastScanStats {
+            parts.append(String(
+                format: "上次扫描：总 %.2fs（枚举 %.2fs · 读头 %.2fs；命中 %d · 读头 %d）",
+                stats.elapsedSeconds, stats.enumerateSeconds, stats.headerSeconds,
+                stats.cacheHits, stats.headerReads
+            ))
+        }
+        return parts.joined(separator: "\n")
+    }
+
+    private var problemButton: some View {
         let count = state.problemSummary?.problemTrackCount ?? 0
         return Button {
             state.showProblemPanel.toggle()

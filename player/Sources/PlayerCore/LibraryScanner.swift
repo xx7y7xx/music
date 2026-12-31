@@ -25,7 +25,9 @@ public final class LibraryScanner {
         }
 
         // 阶段 1：只遍历目录、看文件名，不读文件内容（拿到总数与每首的属性）。
+        let enumerateStarted = Date()
         let collected = try collectDirectory(at: rootURL, relativePath: "")
+        let enumerateSeconds = Date().timeIntervalSince(enumerateStarted)
         let pending = collected.allPendingTracks
         let total = pending.count
         progress?(ScanProgress(filesFound: total, filesProcessed: 0, currentPath: ""))
@@ -42,6 +44,7 @@ public final class LibraryScanner {
         var headerReads = 0
         var tracksByPath: [String: Track] = [:]
 
+        let headerStarted = Date()
         for (index, item) in pending.enumerated() {
             let track: Track
             if let cached = previousByPath[item.relativePath],
@@ -77,6 +80,7 @@ public final class LibraryScanner {
             tracksByPath[item.relativePath] = track
             progress?(ScanProgress(filesFound: total, filesProcessed: index + 1, currentPath: item.relativePath))
         }
+        let headerSeconds = Date().timeIntervalSince(headerStarted)
 
         // 阶段 3：组装目录树（目录自然排序、曲目按文件名自然排序）。
         var orderedTracks: [Track] = []
@@ -93,7 +97,9 @@ public final class LibraryScanner {
                 totalAudioFiles: total,
                 cacheHits: cacheHits,
                 headerReads: headerReads,
-                elapsedSeconds: elapsed
+                elapsedSeconds: elapsed,
+                enumerateSeconds: enumerateSeconds,
+                headerSeconds: headerSeconds
             )
         )
     }

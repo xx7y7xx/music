@@ -1,7 +1,7 @@
 # 播放器：启动先显缓存索引 + 后台刷新（启动扫描优化）
 
 日期：2027-01-01
-状态：待批准（方案；等用户说「开始」再动手）
+状态：已实施（2027-01-01；`npm run app:test` 171 tests / 21 suites 全绿、`npm run app:build`、`npm run typecheck` 通过；computer use 冒烟见 §6.5；代码改动未提交，等用户验收 / 指示）
 依据：`docs/research/2026-12-31-player-startup-scan-research.md`（业界做法 + 现状诊断）、`docs/plans/2026-12-31-player-logic-unit-tests.md`（PlayerCore 纯类型先例）
 
 ## 1. 一句话
@@ -93,7 +93,7 @@ public enum IOThrottle {
 }
 ```
 
-注意：dispatch 全局队列会复用线程，`IOPOL_SCOPE_THREAD` 的设置**必须**在扫描结束时 `defer` 恢复，否则会污染该线程后续的其它任务。
+注意（2027-01-01 实施时实测）：**dispatch 全局队列的 worker 线程上 `setiopolicy_np(IOPOL_TYPE_DISK, IOPOL_SCOPE_THREAD, IOPOL_THROTTLE)` 返回 EINVAL（errno 22）**，主线程与自建 `Thread`（pthread）上返回 0 正常；`DispatchQueue(label:).sync`（跑在调用线程）正常、`.async`（新 worker 线程）EINVAL。因此扫描任务改为跑在自建 `Thread`（`AppState.runOnScanThread`，线程名 `MusicPlayer.scan`）而不是 `.utility` 全局队列；线程结束即退出，无需担心复用。`IOThrottleTests` 同样在自建 `Thread` 里断言策略生效与恢复（dispatch worker 线程上测不出）。另外 `IOPOL_SCOPE_THREAD` 的设置仍必须 `defer restore`，以免污染线程后续任务。
 
 ## 5. MusicPlayer 改动
 
@@ -195,9 +195,9 @@ struct BackgroundRefresh: Equatable {
 | `lastScanStats` | 存入本次 `result.stats`，并 `os.Logger` 打一行：`[scan] total=… enumerate=… header=… cacheHits=… headerReads=… throttled=<bool>` |
 | `errorMessage`（播放器） | 不动 |
 
-### 5.5 路径 B 的扫描队列
+### 5.5 扫描队列（路径 A 后台刷新与路径 B 共用）
 
-`DispatchQueue.global(qos: .userInitiated)`（364）→ `.utility`；后台任务内 `IOThrottle.enable()` / `defer IOThrottle.restore(...)` 包住 `scanner.scan`。扫描完成/失败后同样写 `lastScanStats` 与日志。
+原 `DispatchQueue.global(qos: .userInitiated)`（364）改为自建 `Thread`（`AppState.runOnScanThread`，线程名 `MusicPlayer.scan`，见 §4.3 的 EINVAL 实测）；线程内 `IOThrottle.enable()` / `defer IOThrottle.restore(...)` 包住扫描（路径 A 还包住先发布的歌单读取与缓存写盘）。扫描完成/失败后同样写 `lastScanStats` 与日志。路径 A 读缓存/建树仍在 `DispatchQueue.global(qos: .utility)`（不涉及 IO 节流）。
 
 ### 5.6 界面
 
@@ -276,9 +276,24 @@ P3 行为矩阵：
 
 不可用 computer use 验证、留人工/命令行代做的项：CU-10 的 `diskutil` 命令本身、CU-6 的 `cp`/`touch` 造变更、模拟后台刷新失败（卸载卷或 `chmod` 造不可读，需谨慎，失败分支至少用单测 + 人工确认）。刷新失败提示条（§5.3 第 5 条）若无法安全模拟，标注「未实测，逻辑见单测/代码」交用户决定是否另测。
 
-### 6.5 实测记录（实施后填写）
+### 6.5 实测记录（2027-01-01，agent 用 computer use 逐项走）
 
-（待实施后补：CU-1…CU-10 每条的 pass/fail、首屏出现耗时、后台刷新耗时、分阶段统计一行。）
+环境：`dist/MusicPlayer.app`（2027-01-01 01:15 构建，含本次改动）；U 盘 `/Volumes/NO NAME` 已挂载，缓存 `~/Library/Caches/MusicPlayer/index-3098cc9f44b3ef3b.json`（1446 首）；截图见 `/tmp/mp-startup-test/`。测试用 `openApp(path)` 在 computer use cell 内冷启动计时，AX 轮询取状态；「刷新中」长窗口用**把缓存前 60 首 `modifiedAt` 改 +5 秒**造 60 次读头（不动 U 盘上的音频；刷新完成后 app 自己重写正确缓存）。实测完成后已清理：U 盘 `__test__/zz-startup-test.mp3` 与其 `._` 伴生文件已删、缓存从备份恢复、UserDefaults 的 `lastTrackPath`/`lastDirectory` 恢复原值、临时 `startupCheckUpdates` 键已删（回默认开）。
+
+| 编号 | 结果 | 实测记录 |
+|---|---|---|
+| CU-1 秒开 | pass | `openApp` 返回后轮询：1.55–1.90s 内 AX 已是资料库界面（`专辑、332 / 艺术家、36 / 歌曲、1,446 / 问题、1,275`），全程**未出现**「正在扫描曲库…」或「尚未选择曲库」；截图 `cu2e-refreshing.png`（刷新中首屏） |
+| CU-2 刷新指示 | pass | 首次轮询即见 `后台刷新中 0/1446`/`1/1446`，约 2.08s 到 `2/1446`；全部命中缓存时整次刷新 ~1.8–2.1s 内消失；60 首失效时 ~26s（约 0.43s/首读头）走完 60 首；完成后无残留指示行 |
+| CU-3 不重置用户状态 | pass（60 首失效，刷新中窗口 ~26s） | 刷新到 `7/1446` 时点侧栏「歌曲」并在搜索框输入「晴天」→ 结果 2 行（`1、晴天、周杰伦…`、`2、明天晴天、孙燕姿…`）；等刷新结束（25.98s）：搜索框值仍 `晴天`、仍在歌曲结果页、2 行结果保留，未回专辑墙 |
+| CU-4 续播 | pass | 启动后播放条显示上次曲目「懦夫」（源 `lastTrackPath`，`play.fill 播放` = 暂停态）；点播前 AX 已带 `懦夫` 行 |
+| CU-5 刷新期间播歌 | pass（60 首失效） | 刷新 `8/1446` 时点歌曲行 `1、Shine Your Way` → 1s 内播放条变 `pause.fill desc=暂停`（播放中）；刷新在 26.29s 结束后仍为 `pause.fill 暂停`，未停播、未跳回、未清队列 |
+| CU-6 变更被发现 | pass | U 盘 `__test__/` 放入 11 字节 `zz-startup-test.mp3` → 冷启动首屏（1.795s）侧栏已是 `歌曲、1,447`（刷新单首很快，首轮轮询已完成替换）；删文件并恢复缓存后回 1,446 |
+| CU-7 无缓存回退 | pass | 把索引缓存挪走后冷启动：AX 出现「正在扫描曲库… / 逐个读取文件头（标签 / 封面是否存在），不读音频本体」全屏页（1446 首全读头实测 >2 分钟，未等扫完即退出，后续用备份恢复缓存）；确认无缓存仍走原全屏扫描路径 |
+| CU-8 手动重扫 | pass | 侧栏「更多」菜单 `AXPick`→「重新扫描」：出现全屏扫描页（`逐个读取文件头…`），完成后回「专辑」332 张 / 歌曲 1,446（全部命中缓存时数秒内） |
+| CU-9 启动开关 | pass | 菜单关「启动时检查更新」→ `defaults` 写 0；重启：1.74s 出资料库、4s 内**无**「后台刷新」行、无扫描页、1,446 首；菜单开回（defaults 写 1）→ 重启首屏即见 `后台刷新中 1/1446`→ `5/1446`（配合 60 首失效造窗） |
+| CU-10 拔插 | 跳过 | `docs/toolchain.md` 明确「不要拿真实 U 盘试卸载」；本次未用 `hdiutil` 迷你卷另测，留在用户插 U 盘复核项 |
+
+补充：`IOThrottle` 生效路径单测覆盖（自建 Thread 上 `enable` 后为 `IOPOL_THROTTLE`，`restore` 回原值）；`os.Logger` 的 `[scan]` 行在沙箱内用 `/usr/bin/log show` 读不到（`Cannot run while sandboxed`），由用户可在 Console 自查 `category == "scan"`。刷新失败提示条未在实机安全模拟（逻辑见 §5.3 / `finishBackgroundRefreshFailure`）。测试期间改动了续播记忆（播了 Shine Your Way）：已把 `lastTrackPath`/`lastDirectory` 恢复原值，`lastPosition` 原值未记录、置 0。
 
 ## 7. 非目标（明确不做）
 
@@ -299,7 +314,7 @@ P3 行为矩阵：
 | 续播恢复略滞后首帧 | `restore` 放到首帧后下一轮 runloop；极端慢盘上 `engine.load` 可能要几百毫秒，但此时界面已出来、可交互 |
 | 刷新与用户操作竞争 | 合并规则见 §5.4；刷新中用户点「重新扫描」/ 换曲库 → 旧刷新按 token 丢弃 |
 | 全库失效（P7 场景） | 刷新仍需逐首读头（和今天一样慢），但界面可用且 IO 被节流；这是 P1+P2 的设计目标，不试图让缓存「不失效」 |
-| `setiopolicy_np` 线程复用 | 必须 `defer restore`；测试覆盖恢复语义；设置失败不中止扫描，只记日志 |
+| `setiopolicy_np` 线程复用 | 必须 `defer restore`；测试覆盖恢复语义；设置失败不中止扫描，只记日志。dispatch worker 线程上直接 EINVAL，故扫描跑自建 `Thread`（见 §4.3） |
 
 ## 9. 实施步骤（获批后按序）
 

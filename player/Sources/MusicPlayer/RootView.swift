@@ -17,6 +17,9 @@ struct RootView: View {
                 switch state.phase {
                 case .idle:
                     idleView
+                case .restoringCache:
+                    // 读缓存通常几十毫秒：只留窗口底色（由上面 ZStack 铺底），不闪文字/转圈
+                    Color.clear
                 case .scanning:
                     scanningView
                 case .done:

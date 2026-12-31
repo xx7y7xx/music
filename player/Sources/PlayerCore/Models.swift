@@ -157,12 +157,25 @@ public struct ScanStats: Equatable, Sendable {
     public var cacheHits: Int
     public var headerReads: Int
     public var elapsedSeconds: Double
+    /// 阶段 1（目录枚举）耗时（秒）。
+    public var enumerateSeconds: Double
+    /// 阶段 2（逐首取元数据）耗时（秒）。
+    public var headerSeconds: Double
 
-    public init(totalAudioFiles: Int, cacheHits: Int, headerReads: Int, elapsedSeconds: Double) {
+    public init(
+        totalAudioFiles: Int,
+        cacheHits: Int,
+        headerReads: Int,
+        elapsedSeconds: Double,
+        enumerateSeconds: Double = 0,
+        headerSeconds: Double = 0
+    ) {
         self.totalAudioFiles = totalAudioFiles
         self.cacheHits = cacheHits
         self.headerReads = headerReads
         self.elapsedSeconds = elapsedSeconds
+        self.enumerateSeconds = enumerateSeconds
+        self.headerSeconds = headerSeconds
     }
 }
 

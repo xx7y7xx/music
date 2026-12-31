@@ -45,3 +45,10 @@
   - 事实：`mutagen` 的 `FLAC.save(padding=cb)` 若 `cb` 返回原 padding 长度（没减掉新增字段字节），Vorbis Comment 增长 2–21 字节会让文件整体变长，mutagen 走 `insert_bytes` 从尾向前搬音频；P7 中 814 个这种「in_place」文件里 679 个实际增长，27 个写完后音频尾端受损（19 个缺最后 0.01–0.10s、7 个末帧约 0.08s 数据不一致、1 个 3:59 处缺一帧，苹果原生解码报 `bada`）；其中 26 个文件大小回退到写前（写入后的增长没保留）。而走「临时文件 + `os.replace`」的 9 个前缀 FLAC 与 242 个 MP3（`mp3_splice`）零失败。系统日志无 I/O 报错，不能断定是盘的问题。
   - 写法：①想原地写，padding 回调要返回 `max(0, 旧 padding - 新增字节)` 使 metadata 区总长不变（写完核对文件大小没变），否则直接临时文件 + `fsync` + `os.replace`；②**每写完 1 个文件立即用 ffmpeg 校验该文件音频（PCM md5 / STREAMINFO md5）**，失败即停，不要全批写完才统一校验；③标签区原始字节备份只能回滚标签，救不回音频，音频无备份时任何“原地改写音频”都有不可逆风险；④校验前先记录 `size_before/size_after`，事后大小回退是尾损信号。
 - **ffmpeg 查 FLAC 尾损的方法**：`ffmpeg -v warning -xerror -i f -map 0:a:0 -f framecrc -` 看 `-xerror` 停在多少百分比（首错位置）；不带 `-xerror` 统计 `framecrc` 的 pts/样本总数并与 `mutagen.flac.FLAC(f).info.total_samples` 比对，能区分「尾端截断」（无缺口、少尾部采样）与「中段缺帧」（PTS 有跳变）；`afinfo`/`afconvert -f WAVE -d LEI16` 可验证 macOS 原生解码器行为（有的能容忍末帧，有的报 `ExtAudioFileRead failed ('bada')`）。
+
+## 启动缓存首屏 / 后台刷新（2027-01-01 实测后补）
+
+- **`setiopolicy_np(IOPOL_TYPE_DISK, IOPOL_SCOPE_THREAD, IOPOL_THROTTLE)` 在 dispatch 全局队列的 worker 线程上返回 EINVAL（errno 22）**：`DispatchQueue.global().async`、`DispatchQueue(label:).async` 都失败；主线程、`DispatchQueue(label:).sync`（跑在调用线程）、`Thread`/NSThread 自建 pthread 上返回 0。想给后台扫描降 IO 优先级，必须把任务跑在自建 `Thread` 上（app 里是 `AppState.runOnScanThread`，线程名 `MusicPlayer.scan`），不能图省事用 `.utility` 全局队列；Swift Testing 的 `@Test` 也可能跑在 worker 线程上，`IOThrottleTests` 因此也开自建 `Thread` 断言。
+- **本机 U 盘（`/Volumes/NO NAME`，FAT32）读文件头约 0.43 秒/首**：60 首失效重读头耗时 ~26s（1446 首全量重读约 10 分钟量级，无缓存首扫同样慢）；全部命中缓存（仅 stat + 比对 size/mtime）整次刷新 ~1.8–2.1s。评估「启动慢」时先看命中/读头数，不要拿扫完总时长直接判断。
+- **computer use 测「刷新期间操作」的长窗口做法**：把缓存 JSON 的若干条 `modifiedAt` 改大几秒（只动 `~/Library/Caches` 的派生缓存，不碰 U 盘文件），刷新就会对这几十首重读头、窗口拉到几十秒；刷新完成后 app 自己会把正确 mtime 写回缓存。测完核对 U 盘测试文件（含 FAT32 的 `._` 伴生文件）已删、缓存与 UserDefaults 恢复。
+- **沙箱里读不到 `os.Logger` 日志**：`/usr/bin/log show` 报 `Cannot run while sandboxed`（zsh 里 `log` 还是内建 watch 模块，要写 `/usr/bin/log`）。`category == "scan"` 的统计行留给用户在 Console.app 或自己终端查。

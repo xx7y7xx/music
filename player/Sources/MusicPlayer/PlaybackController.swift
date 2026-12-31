@@ -122,6 +122,12 @@ final class PlaybackController: ObservableObject {
         publishNowPlaying()
     }
 
+    /// 后台刷新完成：只替换曲目映射与根 URL；不停播、不动队列与当前曲目（与 setLibrary 区分）。
+    func updateLibrary(_ index: LibraryIndex) {
+        tracksByPath = Dictionary(uniqueKeysWithValues: index.tracks.map { ($0.relativePath, $0) })
+        rootURL = URL(fileURLWithPath: index.rootPath, isDirectory: true)
+    }
+
     // MARK: 播放入口
 
     /// 播放一批曲目里的第 startAt 首：队列 = 这批曲目（按传入顺序）。

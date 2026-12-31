@@ -1,10 +1,13 @@
 import SwiftUI
 import AppKit
+import os
 import PlayerCore
 
 final class AppState: ObservableObject {
     enum Phase: Equatable {
         case idle
+        /// 缓存首屏加载中（`.launch` / `.remount` 且缓存文件存在）：RootView 只铺窗口底色，通常几十毫秒。
+        case restoringCache
         case scanning
         case done
         case failed(String)
@@ -17,6 +20,31 @@ final class AppState: ObservableObject {
     @Published private(set) var cacheError: String?
     /// 封面解析器（扫描完成后创建）：目录 jpg → 内嵌封面 → 占位；主色取色。
     @Published private(set) var coverResolver: CoverResolver?
+
+    // MARK: 启动缓存首屏与后台刷新（2027-01-01 启动优化）
+
+    /// 后台刷新状态：缓存首屏已在显示、后台扫描进行中时为非 nil；nil = 没在刷新。
+    struct BackgroundRefresh: Equatable {
+        var progress: ScanProgress?
+        var startedAt: Date
+        /// 首屏显示的缓存快照生成时间。
+        var sourceGeneratedAt: Date
+    }
+
+    @Published private(set) var backgroundRefresh: BackgroundRefresh?
+    /// 后台刷新失败提示（不清界面；LibraryView 橙色提示条，可手动关闭）。
+    @Published var refreshError: String?
+    /// 最近一次扫描的统计（日志 / 提示用）。
+    @Published private(set) var lastScanStats: ScanStats?
+    /// 启动时是否在后台检查更新（默认开；只影响启动，不影响 U 盘重插与手动重新扫描）。
+    @Published var isStartupCheckUpdatesEnabled: Bool {
+        didSet {
+            guard oldValue != isStartupCheckUpdatesEnabled else { return }
+            UserDefaults.standard.set(isStartupCheckUpdatesEnabled, forKey: PlayerDefaults.startupCheckUpdates)
+        }
+    }
+
+    private let scanLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MusicPlayer", category: "scan")
 
     // MARK: 资料库视图（专辑 / 艺术家 / 歌曲）
 
@@ -273,6 +301,7 @@ final class AppState: ObservableObject {
     static let shared = AppState()
 
     private init() {
+        isStartupCheckUpdatesEnabled = PlayerDefaults.isStartupCheckUpdatesEnabled
         observeVolumeMounts()
         if let path = UserDefaults.standard.string(forKey: Self.libraryPathKey), !path.isEmpty {
             currentLibraryPath = path
@@ -346,22 +375,226 @@ final class AppState: ObservableObject {
 
         scanToken += 1
         let token = scanToken
+        backgroundRefresh = nil
+        refreshError = nil
+        cacheError = nil
+        notice = droppedDraft ? "重新扫描：未保存的歌单修改已丢弃" : nil
+        showProblemPanel = false
+        isImmersive = false
+
+        if reason == .launch || reason == .remount {
+            startCacheFirstScan(path: path, reason: reason, token: token)
+        } else {
+            startFullScreenScan(path: path, reason: reason, token: token)
+        }
+    }
+
+    // MARK: - 启动扫描（路径 A：缓存首屏 + 后台刷新 / 路径 B：全屏扫描）
+
+    /// 路径 A：`.launch` / `.remount` 先显示缓存快照重建的资料库，扫描退到后台低 IO 优先级运行。
+    private func startCacheFirstScan(path: String, reason: ScanReason, token: Int) {
+        guard FileManager.default.fileExists(atPath: cacheStore.cacheFileURL(forRootPath: path).path) else {
+            // 没有缓存文件：没东西可先显示，走全屏扫描
+            startFullScreenScan(path: path, reason: reason, token: token)
+            return
+        }
+        // 读缓存通常只要几十毫秒：期间显示窗口底色空白，避免闪「尚未选择曲库」/ 全屏扫描页
+        phase = .restoringCache
+        let rootURL = URL(fileURLWithPath: path, isDirectory: true)
+        let store = cacheStore
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let snapshot = store.load(rootPath: path) else {
+                // 缓存损坏 / schema 不符：退回全屏扫描（现状行为）
+                DispatchQueue.main.async {
+                    guard let self, self.scanToken == token else { return }
+                    self.startFullScreenScan(path: path, reason: reason, token: token)
+                }
+                return
+            }
+            let cachedIndex = LibraryIndex.fromSnapshot(snapshot)
+            let cachedCatalog = LibraryCatalog(tracks: cachedIndex.tracks)
+            DispatchQueue.main.async {
+                guard let self, self.scanToken == token else { return }
+                self.applyCachedDisplay(
+                    cachedIndex: cachedIndex,
+                    cachedCatalog: cachedCatalog,
+                    snapshot: snapshot,
+                    rootURL: rootURL,
+                    reason: reason,
+                    token: token
+                )
+            }
+        }
+    }
+
+    /// 缓存首屏：用缓存索引立即替换界面状态，再决定是否后台刷新 / 恢复续播。
+    private func applyCachedDisplay(
+        cachedIndex: LibraryIndex,
+        cachedCatalog: LibraryCatalog,
+        snapshot: IndexSnapshot,
+        rootURL: URL,
+        reason: ScanReason,
+        token: Int
+    ) {
+        player.setLibrary(cachedIndex)
+        coverResolver = CoverResolver(rootURL: rootURL)
+        player.artworkProvider = { [weak self] track in
+            self?.coverResolver?.coverImage(for: track)
+        }
+        catalog = cachedCatalog
+        index = cachedIndex
+        progress = nil
+        isLibraryUnmounted = false
+        phase = .done
+
+        let shouldRefresh = reason == .remount || isStartupCheckUpdatesEnabled
+        backgroundRefresh = shouldRefresh
+            ? BackgroundRefresh(progress: nil, startedAt: Date(), sourceGeneratedAt: snapshot.generatedAt)
+            : nil
+
+        // 续播恢复放到下一轮 runloop：restore 里 engine.load 是同步磁盘读，别挡首帧渲染。
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.scanToken == token else { return }
+            self.restoreNavigationAndResume(reason: reason, index: cachedIndex)
+        }
+
+        if shouldRefresh {
+            startBackgroundRefresh(
+                path: rootURL.path,
+                snapshot: snapshot,
+                cachedIndex: cachedIndex,
+                rootURL: rootURL,
+                token: token
+            )
+        }
+    }
+
+    /// 在自建线程上跑扫描任务：dispatch 全局队列的 worker 线程上 `setiopolicy_np` 返回 EINVAL
+    /// （2027-01-01 本机实测），设不上 IOPOL_THROTTLE，所以扫描用独立 Thread（`IOThrottle` 只在自建线程上生效）。
+    private func runOnScanThread(_ body: @escaping () -> Void) {
+        let thread = Thread(block: body)
+        thread.name = "MusicPlayer.scan"
+        thread.start()
+    }
+
+    /// 后台刷新：节流 IO 跑扫描；完成只换数据（不重置导航 / 搜索 / 歌单草稿 / 播放）。
+    private func startBackgroundRefresh(
+        path: String,
+        snapshot: IndexSnapshot,
+        cachedIndex: LibraryIndex,
+        rootURL: URL,
+        token: Int
+    ) {
+        let store = cacheStore
+        runOnScanThread { [weak self] in
+            let savedPolicy = IOThrottle.enable()
+            defer { IOThrottle.restore(savedPolicy) }
+            let throttled = savedPolicy >= 0
+
+            // 歌单只有几 KB：先按缓存曲目对齐发布一次，侧栏歌单区不必等整个扫描。
+            let earlyPlaylists = Self.playlistSnapshot(rootPath: path, tracks: cachedIndex.tracks)
+            DispatchQueue.main.async {
+                guard let self, self.scanToken == token else { return }
+                self.publishPlaylists(earlyPlaylists)
+            }
+
+            let scanner = LibraryScanner(rootURL: rootURL)
+            do {
+                let result = try scanner.scan(previous: snapshot) { p in
+                    DispatchQueue.main.async {
+                        guard let self, self.scanToken == token else { return }
+                        self.backgroundRefresh?.progress = p
+                    }
+                }
+                let playlists = Self.playlistSnapshot(rootPath: result.rootPath, tracks: result.tracks)
+                let catalog = LibraryCatalog(tracks: result.tracks)
+                DispatchQueue.main.async {
+                    guard let self, self.scanToken == token else { return }
+                    self.applyBackgroundRefreshResult(result, catalog: catalog, playlists: playlists)
+                    self.logScanStats(result.stats, throttled: throttled, source: "background")
+                }
+                // 缓存写盘放后台，不占主线程；失败回主线程提示（文案同现状）
+                do {
+                    try store.save(rootPath: result.rootPath, generatedAt: result.generatedAt, tracks: result.tracks)
+                } catch {
+                    DispatchQueue.main.async {
+                        guard let self, self.scanToken == token else { return }
+                        self.cacheError = "索引缓存写入失败：\(error.localizedDescription)"
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    guard let self, self.scanToken == token else { return }
+                    self.finishBackgroundRefreshFailure(error)
+                }
+            }
+        }
+    }
+
+    /// 后台刷新完成：只换数据，不重置用户操作（导航 / 搜索 / 筛选 / 沉浸页 / 歌单草稿 / 播放）。
+    private func applyBackgroundRefreshResult(
+        _ result: LibraryIndex,
+        catalog newCatalog: LibraryCatalog,
+        playlists snapshot: (playlists: [Playlist], resolved: [String: ResolvedPlaylist], hashes: [String: String])
+    ) {
+        player.updateLibrary(result)
+        coverResolver = CoverResolver(rootURL: URL(fileURLWithPath: result.rootPath, isDirectory: true))
+        player.artworkProvider = { [weak self] track in
+            self?.coverResolver?.coverImage(for: track)
+        }
+        catalog = newCatalog
+        index = result
+        publishPlaylists(snapshot)
+        if !currentPath.isEmpty, result.root.folder(at: currentPath) == nil {
+            currentPath = []
+        }
+        validateLibraryRoute()
+        lastScanStats = result.stats
+        backgroundRefresh = nil
+    }
+
+    private func finishBackgroundRefreshFailure(_ error: Error) {
+        let sourceGeneratedAt = backgroundRefresh?.sourceGeneratedAt
+        backgroundRefresh = nil
+        // U 盘已拔出由拔出空状态接管，不再叠刷新失败提示
+        guard !isLibraryUnmounted else { return }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let stamp = sourceGeneratedAt.map { formatter.string(from: $0) } ?? "未知时间"
+        refreshError = "后台刷新失败：\(error.localizedDescription)（当前显示的是上次缓存，生成于 \(stamp)）"
+    }
+
+    private func publishPlaylists(
+        _ snapshot: (playlists: [Playlist], resolved: [String: ResolvedPlaylist], hashes: [String: String])
+    ) {
+        playlists = snapshot.playlists
+        resolvedPlaylists = snapshot.resolved
+        playlistHashes = snapshot.hashes
+        if let selected = selectedPlaylist, snapshot.resolved[selected] == nil {
+            selectedPlaylist = nil
+        }
+    }
+
+    /// 路径 B：全屏扫描页（无缓存 / 手动重扫 / 换曲库）。行为与 2027-01-01 之前一致。
+    private func startFullScreenScan(path: String, reason: ScanReason, token: Int) {
+        guard scanToken == token else { return }
         phase = .scanning
         index = nil
         catalog = nil
         playlists = []
         resolvedPlaylists = [:]
         playlistHashes = [:]
-        cacheError = nil
-        notice = droppedDraft ? "重新扫描：未保存的歌单修改已丢弃" : nil
-        showProblemPanel = false
-        isImmersive = false
         progress = ScanProgress(filesFound: 0, filesProcessed: 0, currentPath: "")
 
-        let previous = cacheStore.load(rootPath: path)
+        let store = cacheStore
         let scanner = LibraryScanner(rootURL: URL(fileURLWithPath: path, isDirectory: true))
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        runOnScanThread { [weak self] in
+            let savedPolicy = IOThrottle.enable()
+            defer { IOThrottle.restore(savedPolicy) }
+            let throttled = savedPolicy >= 0
+
+            let previous = store.load(rootPath: path)
             do {
                 let result = try scanner.scan(previous: previous) { p in
                     DispatchQueue.main.async {
@@ -371,76 +604,17 @@ final class AppState: ObservableObject {
                 }
                 // 歌单文件很小：跟扫描同一后台闭包现读现对齐，不进 IndexSnapshot 缓存（m3u 改了不会陈旧）。
                 let snapshot = Self.playlistSnapshot(rootPath: result.rootPath, tracks: result.tracks)
+                let catalog = LibraryCatalog(tracks: result.tracks)
                 DispatchQueue.main.async {
                     guard let self, self.scanToken == token else { return }
-                    self.player.setLibrary(result)
-                    self.coverResolver = CoverResolver(rootURL: URL(fileURLWithPath: result.rootPath, isDirectory: true))
-                    self.player.artworkProvider = { [weak self] track in
-                        self?.coverResolver?.coverImage(for: track)
-                    }
-                    self.catalog = LibraryCatalog(tracks: result.tracks)
-                    self.index = result
-                    self.searchText = ""
-                    self.onlyProblems = false
-                    self.problemCategory = nil
-                    self.showProblemPanel = false
-                    self.isImmersive = false
-                    self.flashTrack = nil
-                    self.playlists = snapshot.playlists
-                    self.resolvedPlaylists = snapshot.resolved
-                    self.playlistHashes = snapshot.hashes
-                    // 选中的歌单还在就原地刷新，不在了回目录根
-                    if let selected = self.selectedPlaylist, snapshot.resolved[selected] == nil {
-                        self.selectedPlaylist = nil
-                    }
-                    switch reason {
-                    case .launch, .remount:
-                        // 启动：恢复上次目录 + 上次曲目 / 进度；
-                        // 重挂：停留在原目录（失效则回根），并恢复上次曲目 / 进度（保持暂停）。
-                        let defaults = UserDefaults.standard
-                        let savedDirectory: [String]
-                        if reason == .launch {
-                            savedDirectory = defaults.stringArray(forKey: PlayerDefaults.lastDirectory) ?? []
-                        } else {
-                            savedDirectory = self.currentPath
-                        }
-                        let plan = ResumePlanner.plan(
-                            savedDirectory: savedDirectory,
-                            savedTrackPath: defaults.string(forKey: PlayerDefaults.lastTrackPath),
-                            savedPosition: defaults.double(forKey: PlayerDefaults.lastPosition),
-                            index: result
-                        )
-                        self.currentPath = plan.directory
-                        if let staleNotice = plan.staleTrackNotice {
-                            // 上次曲目已不在曲库里：清掉记录，只保留上次目录，并提示。
-                            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
-                            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
-                            self.notice = staleNotice
-                        }
-                        if let restore = plan.restore {
-                            self.player.restore(
-                                track: restore.track,
-                                position: restore.position,
-                                queueTrackIDs: restore.queueTrackIDs,
-                                startAt: restore.startIndex
-                            )
-                        }
-                        self.validateLibraryRoute()
-                    case .manual:
-                        self.currentPath = []
-                        self.libraryRoute = .albums
-                    }
-                    self.isLibraryUnmounted = false
-                    self.phase = .done
-                    self.progress = nil
-                    do {
-                        try self.cacheStore.save(
-                            rootPath: result.rootPath,
-                            generatedAt: result.generatedAt,
-                            tracks: result.tracks
-                        )
-                    } catch {
-                        // 缓存写失败不影响本次浏览，但要在界面明说
+                    self.applyFullScreenScanResult(result, catalog: catalog, playlists: snapshot, reason: reason)
+                    self.logScanStats(result.stats, throttled: throttled, source: "fullscreen")
+                }
+                do {
+                    try store.save(rootPath: result.rootPath, generatedAt: result.generatedAt, tracks: result.tracks)
+                } catch {
+                    DispatchQueue.main.async {
+                        guard let self, self.scanToken == token else { return }
                         self.cacheError = "索引缓存写入失败：\(error.localizedDescription)"
                     }
                 }
@@ -451,6 +625,89 @@ final class AppState: ObservableObject {
                 }
             }
         }
+    }
+
+    /// 全屏扫描完成：保留 2027-01-01 之前的行为（整串重置 + 按 reason 恢复 / 回根）。
+    private func applyFullScreenScanResult(
+        _ result: LibraryIndex,
+        catalog newCatalog: LibraryCatalog,
+        playlists snapshot: (playlists: [Playlist], resolved: [String: ResolvedPlaylist], hashes: [String: String]),
+        reason: ScanReason
+    ) {
+        player.setLibrary(result)
+        coverResolver = CoverResolver(rootURL: URL(fileURLWithPath: result.rootPath, isDirectory: true))
+        player.artworkProvider = { [weak self] track in
+            self?.coverResolver?.coverImage(for: track)
+        }
+        catalog = newCatalog
+        index = result
+        searchText = ""
+        onlyProblems = false
+        problemCategory = nil
+        showProblemPanel = false
+        isImmersive = false
+        flashTrack = nil
+        playlists = snapshot.playlists
+        resolvedPlaylists = snapshot.resolved
+        playlistHashes = snapshot.hashes
+        // 选中的歌单还在就原地刷新，不在了回目录根
+        if let selected = selectedPlaylist, snapshot.resolved[selected] == nil {
+            selectedPlaylist = nil
+        }
+        switch reason {
+        case .launch, .remount:
+            restoreNavigationAndResume(reason: reason, index: result)
+        case .manual:
+            currentPath = []
+            libraryRoute = .albums
+        }
+        isLibraryUnmounted = false
+        phase = .done
+        progress = nil
+        lastScanStats = result.stats
+    }
+
+    /// 启动 / 重挂的续播恢复（缓存首屏与全屏扫描共用）：
+    /// 启动取上次目录；重挂停留在原目录（失效则回根）；两者都恢复上次曲目 / 进度（保持暂停）。
+    private func restoreNavigationAndResume(reason: ScanReason, index: LibraryIndex) {
+        let defaults = UserDefaults.standard
+        let savedDirectory: [String]
+        if reason == .launch {
+            savedDirectory = defaults.stringArray(forKey: PlayerDefaults.lastDirectory) ?? []
+        } else {
+            savedDirectory = currentPath
+        }
+        let plan = ResumePlanner.plan(
+            savedDirectory: savedDirectory,
+            savedTrackPath: defaults.string(forKey: PlayerDefaults.lastTrackPath),
+            savedPosition: defaults.double(forKey: PlayerDefaults.lastPosition),
+            index: index
+        )
+        currentPath = plan.directory
+        if let staleNotice = plan.staleTrackNotice {
+            // 上次曲目已不在曲库里：清掉记录，只保留上次目录，并提示。
+            defaults.removeObject(forKey: PlayerDefaults.lastTrackPath)
+            defaults.removeObject(forKey: PlayerDefaults.lastPosition)
+            notice = staleNotice
+        }
+        if let restore = plan.restore {
+            player.restore(
+                track: restore.track,
+                position: restore.position,
+                queueTrackIDs: restore.queueTrackIDs,
+                startAt: restore.startIndex
+            )
+        }
+        validateLibraryRoute()
+    }
+
+    private func logScanStats(_ stats: ScanStats, throttled: Bool, source: String) {
+        let message = String(
+            format: "source=%@ total=%.2fs enumerate=%.2fs header=%.2fs cacheHits=%d headerReads=%d throttled=%@",
+            source, stats.elapsedSeconds, stats.enumerateSeconds, stats.headerSeconds,
+            stats.cacheHits, stats.headerReads, throttled ? "yes" : "no"
+        )
+        scanLogger.info("[scan] \(message, privacy: .public)")
     }
 
     // MARK: - 歌单编辑动作（方案 B）

@@ -46,6 +46,24 @@ struct LibraryView: View {
                             .padding(.vertical, 4)
                             .background(Color.orange.opacity(0.08))
                         }
+                        if let refreshError = state.refreshError {
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
+                                Text(refreshError).font(.caption)
+                                Spacer()
+                                Button {
+                                    state.refreshError = nil
+                                } label: {
+                                    Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                                }
+                                .buttonStyle(.plain)
+                                .help("关闭提示")
+                            }
+                            .foregroundStyle(Color.orange)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
+                            .background(Color.orange.opacity(0.08))
+                        }
                         ContentAreaView(state: state, marker: state.player.marker)
                         if let error = state.player.errorMessage {
                             ErrorBannerView(message: error) { state.player.clearError() }
