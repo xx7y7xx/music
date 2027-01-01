@@ -116,7 +116,16 @@
 
 ## 5. 缺歌词
 
-**当前策略（截至 2026-12-27，未变更）**：**不联网补歌词**；已有 `.lrc` 保留不动，另议。缺歌词 1272 首属「不做」（`docs/plans/2026-12-28-p5-remaining-fixes.md` §2）。
+**当前策略（2027-01-01 起，方案 A 已落地）**：**用 LRCLIB 联网补空缺**——只补没有同名 `.lrc` 的曲目；已有 174 个 `.lrc` 一律不动。方案与依据见 `docs/plans/2027-01-01-lyrics-backfill.md`、`docs/research/2026-12-31-lyrics-sources-research.md`。
+
+> 沿革：2026-12-27 首轮 `initial-decisions.md` 写的「本轮不联网补……另议」只是暂缓项，后被 P5 / P6 沿用成「不做」；2026-12-31 启动调研 + 全库探测，2027-01-01 用户批准方案 A 并完成写入。
+
+**已确认口径（2026-12-31 / 2027-01-01，用户）**：
+
+- 只走 **LRCLIB**（维持 `AGENTS.md`「不使用非官方华语音乐接口」；Musixmatch / Genius / Apple Music / lrcmux / Lyricify 均不采用）。
+- 中文歌词写入前**转简体**（沿用 D5 繁转简口径）；只转歌词正文，时间标签原样。
+- 只接受**带时间轴**的 `.lrc`；纯文本不算命中、不写入。
+- 只新建、绝不覆盖；不动音频、标签、文件名、目录。
 
 **人工补歌词的约定**（播放器读取口径，`player.md` §5.5、`docs/devices.md` §3）：
 
@@ -124,8 +133,24 @@
 - 编码探测顺序：BOM → 严格 UTF-8 → GB18030（覆盖 GBK）；**建议写 UTF-8（无 BOM）**。实测周杰伦 162 首为 GBK、Cooper PlayList 为 UTF-8。
 - 解析：`[mm:ss.xx]` / `[mm:ss.xxx]` 行时间；一行多时间标签拆成多行；`[ti:]` `[ar:]` 等元信息标签忽略；无时间轴纯文本会显示但标「无时间轴」。
 - 歌词不是标签字段，不写进音频文件。
+- 设备兼容：M1 Plus 与 MusicPlayer.app 都读同名 `.lrc`；M1 Plus 实测 UTF-8 无 BOM / 带 BOM / GBK 均可（2027-01-01，`docs/devices.md` §7），不读内嵌歌词。
 
-**歌词来源：待调研，当前无已登记来源。** 评估新来源时须满足：
+**歌词来源：LRCLIB（已采纳，2027-01-01）**。调研与证据见 `docs/research/2026-12-31-lyrics-sources-research.md`；入口、方法与结果：
+
+- 入口：`https://lrclib.net/api`（免 key；带可识别 `User-Agent`、遵守 `Retry-After`；只按探测快照 `id` 调 `GET /api/get/{id}`，不重新搜索、不换候选）。
+- 流程（脚本 `out/lyrics-apply/lyrics_apply.py`，gitignored；子命令 `fetch` / `report` / `apply` / `verify` / `rollback`）：
+  1. `fetch`：取 `syncedLyrics` → 校验（id / 标题 / 艺人 / 专辑 / 时长差 ≤1s / 非纯音乐）→ 正文 `zhconv` 繁转简 → 校验（≥1 行有效时间戳、最晚时间戳 ≤ 本地时长 +5s、无控制字符、无行内逐字标签）→ 本地 `staged.jsonl`（不写 U 盘；断点续跑）。
+  2. `report`：`out/lyrics-apply/report.html`（汇总 / 按歌手 / 繁简「原→简」对照 / 随机 20 首 / 异常与排除清单 / 全量明细；本地看，歌词不入 git）。
+  3. `apply`：只写 `fetch` ok 的条目 → 同名 `.lrc`（**UTF-8 无 BOM + CRLF**；只新建，临时文件 → fsync → 原子改名，目标已存在就跳过）→ `manifest.json` + 写前快照 `manifest-before.json`。
+  4. `verify`：sha256 / UTF-8 / 解析 / 音频 size+mtime / 旧 `.lrc` sha256 / 无清单外 `.lrc`。
+  5. `rollback [--dry-run]`：按 manifest 删，只删 sha256 仍等于 manifest 的记录。
+- 探测结果（`out/lyrics-probe/probe_lrclib.py`，2027-01-01）：已查 1270 首中严格可写候选 **923 首（72.7%）**——英文 89.9%、中文仅 20.1%；其余 plain 50 / instrumental 40 / unsure 14 / none 242 / no_tags 1 / 门控未过 1。明细见调研文档 §6。
+- 实际写入（2027-01-01）：`fetch` ok **917**（L1 889 / L2 28；繁转简 44 首 1260 行）、`ts_overrun` 6 首不写（`out/lyrics-apply/fetch_failures.txt`，交人工）；`apply` 917/917 成功（14 秒）→ `verify` 0 失败；磁盘 `.lrc` 174 → 1091，音频与旧 `.lrc` 未变；app 重扫后缺歌词 **1272 → 355**（3 首沉浸页抽检通过）；`rollback --dry-run` 可列 917 首。
+- 剩余 355 首缺歌词构成：none 242 + plain 50 + instrumental 40（本不需词）+ unsure 14 + ts_overrun 6 + no_tags 1 + 门控未过 1 + `__test__` 1。
+- 已知限制：中文覆盖低（要提高只能人工补，或改 `AGENTS.md` 约束另议）；不写逐字歌词（播放器只解析行级）；不翻译；不校正时间轴。
+- 已评估不采用：Musixmatch（收费、免费层截断、API 条款限非商业）；Genius（官方 API 不提供歌词正文）；Apple Music（需订阅 / MusicKit）；Spotify、YouTube（流媒体歌词为授权内容，无开放歌词来源可用）；lrcmux / Lyricify 等聚合或依赖非官方华语平台接口（酷狗、网易云、QQ 音乐等，触碰 `AGENTS.md` 硬约束）。
+
+评估新来源时须满足：
 
 - 遵守 `AGENTS.md`「不使用非官方华语音乐接口」；
 - 确认授权 / 可复现性，明确是否可作写入依据；

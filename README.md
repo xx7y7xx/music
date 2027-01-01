@@ -111,4 +111,4 @@ npm run app:open      # 打开 dist/MusicPlayer.app
 
 - 不覆盖已有标签（本轮策略只补空缺；冲突项单列由人工决定）
 - 不改文件名、不动目录结构（保护同名 `.lrc` 与播放列表）
-- 不联网补歌词（已有 `.lrc` 保留不动，另议）
+- 不内嵌歌词、不做逐字歌词 / 翻译 / 时间轴校正（歌词只做同名 `.lrc` sidecar；缺的 `.lrc` 由 `out/lyrics-apply/` 的补齐流程按 `docs/runbook.md` §5 生成，已有 `.lrc` 不动）

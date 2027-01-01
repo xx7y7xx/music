@@ -38,7 +38,7 @@
 | 标题 / 歌手 / 专辑 / 曲序 | — 未系统测 | ✅ 读 v2.3 / v2.4 | — |
 | 封面 | — 待实测 | ✅ FLAC PICTURE / MP3 APIC | 老设备对大封面可能不显示或卡顿，见 `docs/research/2026-12-28-p4-apply.md` 遗留风险 |
 | 流派 | — 未测 | ✅ 读 MP3 `TCON`（`ID3Reader.swift:103`）与 FLAC Vorbis `GENRE`（`FlacMetadataReader.swift:161`；无则取前置 ID3 `prefix.genre`，同文件 `:175`） | 空串 / 纯空白 / 字面 `None` 算缺失（`TagNormalizer`）。2026-12-31 缓存实证：519 首有流派中 404 首是 FLAC；双标签特例 LP《Leave out All the Rest (Live)》（Genre 只在 `ID3v2_3`）也被读出 |
-| 歌词 `.lrc` | — 不适用 | ✅ 同名 `.lrc`（UTF-8 / UTF-16 / GBK 探测） | 不是标签字段 |
+| 歌词 `.lrc` | ✅ 支持**外置同名 `.lrc`**（实测 UTF-8 无 BOM / UTF-8 带 BOM / GBK 均正常；简体正常；长中文+空格+全角括号文件名同名匹配 OK；见 §7）；❌ **不支持内嵌歌词**（社区证据，未实测） | ✅ 同名 `.lrc`（UTF-8 / UTF-16 / GBK 探测） | 不是标签字段 |
 
 ## 4. 怎么查随身听品牌 / 型号
 
@@ -96,3 +96,19 @@
 2. **隔离测试**：在 U 盘 `__test__/<设备名>/` 放同一首 A/B/C 三副本（原样 / `+TYER` / `TYER` + 删 TXXX + `ID3v1 Year`），校验 PCM MD5 写前后一致。
 3. 把设备上读到的结果填进 §2（带日期），再决定写入配方。
 4. 正式写盘按 AGENTS.md 纪律：快照 → 写 → PCM 校验 → exiftool 读回。
+
+## 7. 歌词 `.lrc`（2027-01-01 上机实测）
+
+- **实测（2027-01-01 02:13，用户插 M1 Plus 确认「全部都正常」）**：样本 `/Volumes/NO NAME/__test__/m1plus-lyrics/`（同一首 南拳妈妈《熊猫人》4 份 mp3 副本 + 同名 `.lrc`，均 CRLF；歌词 LRCLIB 严格命中经繁转简；制作脚本 `out/lyrics-probe/make_m1_test.py`）：
+
+| 组 | 文件名 | `.lrc` 编码 | M1 Plus 结果 |
+|---|---|---|---|
+| A | `lyrics-A-utf8-nobom` | UTF-8 无 BOM（**方案默认配方**） | ✅ 正常 |
+| B | `lyrics-B-utf8-bom` | UTF-8 带 BOM（同 Cooper 现状） | ✅ 正常 |
+| C | `lyrics-C-gbk` | GBK（同周杰伦现状） | ✅ 正常 |
+| D | `南拳妈妈 - 熊猫人（现场版）` | UTF-8 无 BOM | ✅ 正常（中文 + 空格 + 全角括号长文件名同名匹配 OK） |
+
+- **结论**：M1 Plus 读外置同名 `.lrc`，**UTF-8 无 BOM / UTF-8 带 BOM / GBK 三种编码均可**（简体显示正常、行高亮与滚动正常）；同名匹配按「与音频同目录、同基本名」即可，中文 / 空格 / 全角括号文件名均匹配。**写入默认配方 UTF-8 无 BOM + CRLF 对 MusicPlayer.app 与 M1 Plus 双端都兼容**（M1 Plus 实测通过，不改配方）。
+- **内嵌歌词**：社区用户反馈不支持（「内置歌词不显示」「居然不支持内嵌歌词」，2024-08 / 2024-12 百度贴吧；官方未给规格）→ 本仓库不写内嵌歌词（与既有约定一致）。
+- 依据（调研阶段）：山灵 MTouch 旧机型手册 M5S p.15「matching .Lrc file must be included alongside audio file. Lyrics are synchronized with playback.」；M1 Plus 官方产品页与快速入门指南（`M1_Plus-V1.0.pdf`）未列歌词格式/编码/换行。
+- 写入计划（方案 A）见 `docs/plans/2027-01-01-lyrics-backfill.md` §4：UTF-8 无 BOM + CRLF、行级时间轴、正文繁转简。
